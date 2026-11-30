@@ -2683,31 +2683,26 @@ async function doOCR() {
 
     const rawText = await performOCR(blob, srcLang);
     const cleanText = (rawText || '').trim();
-
-    if (!cleanText) {
-      document.getElementById('ocrResult').value = '';
-      showToast('Текст не розпізнано', 'warn');
-      btn.innerHTML = orig;
-      btn.disabled = false;
-      return;
-    }
-
-    incrementUsage('scan');
-
-    btn.innerHTML = '<span class="loader"></span> Переклад...';
+    let finalText = cleanText;
     let translation = '';
-    let provider = '—';
-    try {
-      const res = await translate(cleanText, srcLang, tgtLang);
-      translation = res.translation;
-      provider = res.provider;
-    } catch(e) {
-      translation = '(переклад недоступний)';
+    let provider = '';
+
+    // Translate if target differs
+    if (srcLang !== tgtLang) {
+      btn.innerHTML = '<span class="loader"></span> Переклад...';
+      try {
+        const res = await translate(cleanText, srcLang, tgtLang);
+        translation = res.translation;
+        provider = res.provider;
+        finalText = `📄 ${LANG_NAMES[srcLang]}:\n${cleanText}\n\n🔄 ${LANG_NAMES[tgtLang]}:\n${translation}`;
+      } catch (e) {
+        finalText = `📄 ${cleanText}\n\n⚠️ Переклад недоступний: ${e.message}`;
+      }
     }
 
-    const combined = `📄 Розпізнаний текст:\n${cleanText}\n\n🔄 Переклад:\n${translation}`;
-    document.getElementById('ocrResult').value = combined;
-    state.ocrResult = combined;
+    document.getElementById('ocrResult').value = finalText;
+    state.ocrResult = finalText;
+    incrementUsage('scan');
     state.photoSrcLang = srcLang;
     state.photoTgtLang = tgtLang;
     saveState();
