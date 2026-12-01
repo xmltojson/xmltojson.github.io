@@ -2,23 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10182a">
-<title>HexDesk — Binary Workbench</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2310182a'/%3E%3Cpath d='M9 10h5v8h12v-8h5v20h-5v-8H14v8H9z' fill='%235de4cc'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>HexDesk — Binary & Text Workbench</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101827'/%3E%3Cpath d='M9 10h5v8h12v-8h5v20h-5v-8H14v8H9z' fill='%235de4cc'/%3E%3C/svg%3E">
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0b101b;--panel:#101827;--raised:#172237;--code:#0d1423;
-  --line:#29364c;--text:#e0e9f7;--muted:#94a5be;--accent:#5de4cc;
-  --addr:#f6c783;--bytes:#88c9fa;--op:#ade991;--selection:#20374b;
+  --bg:#0b101b;--panel:#101827;--raised:#182337;--code:#0c1423;
+  --line:#29374d;--text:#e1ebfa;--muted:#99aac1;--accent:#5de4cc;
+  --addr:#f4c582;--bytes:#87ceff;--op:#afe99c;--sel:#20364a;
   --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
   font:14px/1.4 system-ui,sans-serif
 }
 body.classic{
-  --bg:#060643;--panel:#10105c;--raised:#232374;--code:#000076;
-  --line:#4a4a93;--text:#eeeefe;--muted:#b7b7e4;--accent:#00ffed;
-  --addr:#ffff79;--bytes:#67eaff;--op:#78ff78;--selection:#27278e
+  --bg:#050540;--panel:#101060;--raised:#202079;--code:#000073;
+  --line:#464693;--text:#f1f1ff;--muted:#b5b5e4;--accent:#00fff0;
+  --addr:#ffff75;--bytes:#6beaff;--op:#79ff79;--sel:#282895
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text)}
@@ -29,85 +29,80 @@ button,select,input[type=text]{
 button,select{cursor:pointer}
 button:hover:not(:disabled),select:hover:not(:disabled){border-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-button:disabled,select:disabled,input:disabled{opacity:.45;cursor:default}
-button.primary{background:var(--accent);color:#08211e;border-color:transparent;font-weight:750}
+:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);color:#092520;border-color:transparent;font-weight:750}
 .app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
-header,.tabs,.tools,.status,.actions,.navbuttons{display:flex;align-items:center;gap:8px}
-header{padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
-.logo{display:grid;place-items:center;width:34px;height:34px;background:var(--accent);
-  color:#08211e;font:bold 21px var(--mono);border-radius:8px}
-h1{margin:0;font-size:17px;letter-spacing:.035em}
-.sub,.muted{color:var(--muted)}
-.sub{font:11px var(--mono);letter-spacing:.06em}
-.spacer{flex:1}
-.tabs{padding:6px 14px 0;min-height:40px;overflow-x:auto;gap:4px;border-bottom:1px solid var(--line)}
+header,.tabs,.tools,.actions,.nav,.status{display:flex;align-items:center;gap:8px}
+header,.tools,.nav,.status{background:var(--panel)}
+header{padding:12px 18px;border-bottom:1px solid var(--line)}
+.logo{display:grid;place-items:center;width:35px;height:35px;background:var(--accent);
+  color:#09231e;border-radius:8px;font:800 21px var(--mono)}
+h1{margin:0;font-size:18px}.sub,.muted{color:var(--muted)}
+.sub{font:11px var(--mono);letter-spacing:.07em}.spacer{flex:1}
+.tabs{padding:6px 14px 0;min-height:40px;overflow:auto;border-bottom:1px solid var(--line)}
 .tab{display:flex;flex:none;background:var(--panel);border:1px solid var(--line);
-  border-radius:6px 6px 0 0;border-bottom:2px solid transparent}
+  border-bottom:2px solid transparent;border-radius:6px 6px 0 0}
 .tab.active{background:var(--raised);border-bottom-color:var(--accent)}
-.tab button{background:none;border:0;white-space:nowrap;padding:6px 9px}
-.tab .name{max-width:240px;text-overflow:ellipsis;overflow:hidden}
-.workspace{min-height:0;display:grid;grid-template-columns:clamp(210px,20vw,310px) minmax(0,1fr)}
-aside{min-height:0;overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:16px}
-h2{font:700 11px var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:8px 0 12px}
-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;font-size:12px;margin:0 0 24px}
-dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere;font-family:var(--mono)}
-.reg{display:block;text-align:left;width:100%;margin:4px 0;padding:8px;background:transparent}
-.reg.selected{background:var(--selection);border-left:3px solid var(--accent)}
-.reg small{display:block;color:var(--muted);font:11px var(--mono);margin-top:3px}
-article{min-height:0;min-width:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
-.tools,.status,.navbuttons{padding:9px 14px;background:var(--panel);flex-wrap:wrap}
-.tools{border-bottom:1px solid var(--line)}
-.actions{margin:0;flex-wrap:wrap}
+.tab button{border:0;background:none;white-space:nowrap;padding:5px 9px}
+.tab .name{max-width:235px;text-overflow:ellipsis;overflow:hidden}
+.workspace{min-height:0;display:grid;grid-template-columns:clamp(195px,19vw,285px) minmax(0,1fr)}
+aside{min-height:0;overflow:auto;background:var(--panel);border-right:1px solid var(--line);padding:15px}
+h2{font:700 11px var(--mono);letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin:6px 0 12px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 10px;font-size:12px;margin:0 0 24px}
+dt{color:var(--muted)}dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+.reg{width:100%;text-align:left;background:transparent;margin:3px 0}
+.reg.selected{background:var(--sel);border-left:3px solid var(--accent)}
+.reg small{display:block;color:var(--muted);font:11px var(--mono);margin-top:4px}
+article{min-width:0;min-height:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.tools,.nav,.status{padding:8px 12px;flex-wrap:wrap}
+.tools{border-bottom:1px solid var(--line)}.actions{margin:0}
 #offset{width:13ch;font-family:var(--mono)}
-#path{padding:7px 14px;font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
-#screen{overflow:auto;background:var(--code);font:var(--fs,14px)/1.55 var(--mono);
-  scrollbar-color:var(--line) var(--code);position:relative}
-table{border-collapse:separate;border-spacing:0;white-space:nowrap;width:100%}
-th,td{padding:1px 12px;text-align:left}
-th{position:sticky;top:0;background:var(--raised);color:var(--muted);font:600 11px var(--mono);
-  letter-spacing:.07em;padding-block:8px;z-index:1}
-td{border-bottom:1px solid transparent}
+#path{padding:7px 12px;font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+#screen{min-height:0;overflow:auto;background:var(--code);
+  font:var(--fs,14px)/1.58 var(--mono);scrollbar-color:var(--line) var(--code)}
+table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap}
+th,td{text-align:left;padding:1px 10px}
+th{position:sticky;top:0;background:var(--raised);color:var(--muted);
+  font:600 11px var(--mono);letter-spacing:.07em;padding-block:8px;z-index:1}
 td.off{color:var(--muted)}td.addr{color:var(--addr)}td.raw{color:var(--bytes)}
-td.code{white-space:pre;width:100%}.mn{color:var(--op);font-weight:650}
-tbody tr:hover{background:var(--selection)}
-.jump{font:inherit;color:var(--addr);background:none;border:0;padding:0;text-decoration:underline}
-.empty{display:grid;place-content:center;height:100%;padding:25px;color:var(--muted);text-align:center}
+td.raw,td.code{white-space:pre}td.code{width:100%;unicode-bidi:isolate}
+tbody tr:hover{background:var(--sel)}.mn{color:var(--op);font-weight:bold}
+.jump{border:0;padding:0;background:none;text-decoration:underline;color:var(--addr);font:inherit}
+.textpage{margin:0;padding:14px 18px;white-space:pre;font:inherit;tab-size:4;unicode-bidi:plaintext}
+.textpage.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{height:100%;display:grid;place-content:center;text-align:center;padding:20px;color:var(--muted)}
 .empty strong{font:600 20px var(--mono);color:var(--text);margin-bottom:8px}
-.navbuttons{border-top:1px solid var(--line)}
-.status{font:12px var(--mono);border-top:1px solid var(--line);color:var(--muted);min-height:32px}
-.dot{color:var(--accent)}#hint{color:var(--addr);flex:1;min-width:120px}
-dialog{width:min(430px,92vw);padding:22px;border:1px solid var(--line);border-radius:12px;
-  background:var(--panel);color:var(--text);box-shadow:0 16px 75px #0009}
-dialog::backdrop{background:#050914bd}
-dialog h3{font-size:19px;margin:0 0 12px}
+.nav,.status{border-top:1px solid var(--line)}
+.status{font:12px var(--mono);color:var(--muted);min-height:32px}
+#hint{color:var(--addr);flex:1}.dot{color:var(--accent)}
+dialog{width:min(440px,92vw);background:var(--panel);color:var(--text);
+  border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 15px 70px #0009}
+dialog::backdrop{background:#03060bc4}dialog h3{margin:0 0 10px}
 dialog p{white-space:pre-line;color:var(--muted);overflow-wrap:anywhere}
-dialog .actions{justify-content:flex-end;margin-top:20px}
-dialog label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
-#toast{position:fixed;bottom:45px;right:16px;background:var(--raised);color:var(--text);
-  padding:11px 15px;border:1px solid var(--accent);border-radius:8px;max-width:min(420px,90vw);
-  box-shadow:0 5px 24px #0006;z-index:5}
-body.drag #screen{outline:3px dashed var(--accent);outline-offset:-5px}
-[hidden]{display:none!important}
+dialog label{display:flex;justify-content:space-between;align-items:center;margin:12px 0}
+dialog .actions{justify-content:flex-end;margin-top:18px}
+#toast{position:fixed;right:14px;bottom:45px;max-width:min(420px,90vw);
+  background:var(--raised);border:1px solid var(--accent);padding:10px 14px;border-radius:7px;z-index:5}
+.drag #screen{outline:3px dashed var(--accent);outline-offset:-5px}
+.mobile,[hidden]{display:none!important}
 @media(max-width:760px){
-  .workspace{grid-template-columns:minmax(0,1fr)}
-  aside{display:none}header,.tools,.status,.navbuttons{padding:7px 9px}
-  .sub,.shortcut{display:none}.mobile{display:inline-block!important}
-  th,td{padding-inline:7px}.tabs{padding-left:7px}
+  .workspace{grid-template-columns:minmax(0,1fr)}aside,.sub,.shortcut{display:none}
+  .mobile{display:inline-block!important}header,.tools,.nav,.status{padding:7px 9px}
+  td,th{padding-inline:6px}.tabs{padding-left:7px}
 }
-.mobile{display:none}
 </style>
 </head>
 <body>
-<main class="app" id="app">
+<main id="app" class="app">
   <header>
     <span class="logo" aria-hidden="true">H</span>
-    <div><h1>HexDesk</h1><div class="sub">BINARY WORKBENCH</div></div>
+    <div><h1>HexDesk</h1><div class="sub">BINARY &amp; TEXT WORKBENCH</div></div>
     <span class="spacer"></span>
     <button id="settings">Settings</button>
     <button id="open" class="primary">＋ Open files</button>
-    <input type="file" id="files" multiple hidden>
+    <input id="files" type="file" multiple hidden>
   </header>
-  <nav class="tabs" id="tabs" aria-label="Open files"></nav>
+  <nav id="tabs" class="tabs" aria-label="Open files"></nav>
   <div class="workspace">
     <aside>
       <h2>File inspector</h2><dl id="facts"></dl>
@@ -115,26 +110,36 @@ body.drag #screen{outline:3px dashed var(--accent);outline-offset:-5px}
     </aside>
     <article>
       <div class="tools">
-        <select id="view" aria-label="Display mode">
-          <option value="asm">Disassembly</option><option value="hex">Hex dump</option>
+        <select id="view" aria-label="View">
+          <option value="asm">Disassembly</option>
+          <option value="hex">Hex dump</option>
+          <option value="text">Text</option>
         </select>
         <select id="bits" aria-label="Instruction mode">
-          <option value="16">16-bit</option><option value="32">32-bit</option><option value="64">64-bit</option>
+          <option value="16">16-bit</option><option value="32">32-bit</option>
+          <option value="64">64-bit</option>
         </select>
+        <select id="encoding" aria-label="Hex character column encoding" hidden>
+          <option value="utf8">UTF-8 preview</option><option value="ascii">ASCII preview</option>
+        </select>
+        <button id="wrap" aria-pressed="true" hidden>Wrap: on</button>
         <button id="entry">Entry point</button>
-        <select class="mobile" id="regionSelect" aria-label="Jump to region"></select>
+        <select id="regionSelect" class="mobile" aria-label="Jump to region"></select>
         <span class="spacer"></span>
-        <form class="actions" id="goForm">
-          <input type="text" id="offset" placeholder="Hex offset" aria-label="Hex file offset" autocomplete="off" spellcheck="false">
+        <form id="goForm" class="actions">
+          <input id="offset" type="text" placeholder="Hex offset" aria-label="Hexadecimal file offset"
+                 spellcheck="false" autocomplete="off">
           <button id="go">Go</button>
         </form>
       </div>
       <div id="path">Workspace</div>
-      <div id="screen" tabindex="0" aria-label="Binary listing"></div>
-      <div class="navbuttons">
-        <button id="back">← Back</button><button id="previous">‹ Previous page</button>
-        <button id="next">Next page ›</button><span class="spacer"></span>
-        <small class="muted shortcut">G · offset　 V · view　 Alt+← · back</small>
+      <div id="screen" tabindex="0" aria-label="File contents"></div>
+      <div class="nav">
+        <button id="back">← Back</button>
+        <button id="previous">‹ Previous page</button>
+        <button id="next">Next page ›</button>
+        <span class="spacer"></span>
+        <small class="muted shortcut">G · offset　 V · cycle view　 Alt+← · back</small>
       </div>
     </article>
   </div>
@@ -143,31 +148,39 @@ body.drag #screen{outline:3px dashed var(--accent);outline-offset:-5px}
     <span id="hint" role="status"></span><span id="storage">Local workspace</span>
   </footer>
 </main>
+
 <dialog id="popup" aria-labelledby="popTitle">
   <h3 id="popTitle"></h3><p id="popText"></p>
   <div id="prefFields" hidden>
-    <label>Palette <select id="theme"><option value="night">Workbench</option><option value="classic">DOS blue</option></select></label>
-    <label>Listing font size <select id="size"><option>12</option><option>13</option><option>14</option><option>16</option><option>18</option></select></label>
+    <label>Palette
+      <select id="theme"><option value="night">Workbench</option><option value="classic">DOS blue</option></select>
+    </label>
+    <label>Listing font size
+      <select id="size"><option>12</option><option>13</option><option>14</option><option>16</option><option>18</option></select>
+    </label>
   </div>
   <form method="dialog" class="actions">
-    <button id="cancel" value="cancel">Cancel</button>
-    <button id="ok" value="ok" class="primary">OK</button>
+    <button id="cancel" value="cancel">Cancel</button><button id="ok" class="primary" value="ok">OK</button>
   </form>
 </dialog>
 <div id="toast" role="status" hidden></div>
+
 <script>
 "use strict";
+
 const $=id=>document.getElementById(id);
-const node=(tag,text="")=>{const n=document.createElement(tag);n.textContent=text;return n};
+const el=(tag,text="")=>{const n=document.createElement(tag);n.textContent=text;return n};
 const H=(n,p=0)=>n.toString(16).toUpperCase().padStart(p,"0");
 const hx=n=>n<0?"-0x"+H(-n):"0x"+H(n);
-const SESSION="hexdesk.workbench.v2", PAGE=96;
-let tabs=[],active="",prefs={theme:"night",size:"14"},db=null,nextOffset=null;
-let saveTimer,toastTimer,busy=false;
+const SESSION="hexdesk.workbench.v2", ROWS=96, TEXT_BYTES=8192;
+const decoder=new TextDecoder("utf-8",{ignoreBOM:true});
+let tabs=[],active="",db=null,nextOffset=null,busy=false,saveTimer,toastTimer;
+let prefs={theme:"night",size:"14",encoding:"utf8",wrap:true};
 const current=()=>tabs.find(t=>t.id===active);
-function toast(text){
-  clearTimeout(toastTimer);$("toast").textContent=text;$("toast").hidden=false;
-  toastTimer=setTimeout(()=>$("toast").hidden=true,5000)
+
+function toast(s){
+  clearTimeout(toastTimer);$("toast").textContent=s;$("toast").hidden=false;
+  toastTimer=setTimeout(()=>$("toast").hidden=true,4800)
 }
 function popup(title,text,{ok="OK",cancel=false,settings=false}={}){
   const d=$("popup");if(d.open)return Promise.resolve(false);
@@ -179,18 +192,19 @@ function popup(title,text,{ok="OK",cancel=false,settings=false}={}){
 function applyPrefs(){
   document.body.classList.toggle("classic",prefs.theme==="classic");
   document.documentElement.style.setProperty("--fs",prefs.size+"px");
-  $("theme").value=prefs.theme;$("size").value=prefs.size
+  $("theme").value=prefs.theme;$("size").value=prefs.size;
+  $("encoding").value=prefs.encoding;$("wrap").textContent="Wrap: "+(prefs.wrap?"on":"off");
+  $("wrap").setAttribute("aria-pressed",String(prefs.wrap))
 }
 function save(){
   clearTimeout(saveTimer);
   try{
     localStorage.setItem(SESSION,JSON.stringify({active,prefs,tabs:tabs.map(t=>({
-      id:t.id,name:t.name,pos:t.pos,view:t.view,bits:t.bits,y:t.y,x:t.x,
+      id:t.id,name:t.name,pos:t.pos,view:t.view,bits:t.bits,x:t.x,y:t.y,
       history:t.history.slice(-64),pages:t.pages.slice(-64)
     }))}))
   }catch{$("storage").textContent="Session settings unavailable"}
 }
-function delayedSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,180)}
 function connect(){
   return new Promise((resolve,reject)=>{
     const req=indexedDB.open("hexdesk.workbench.files",1);
@@ -199,80 +213,141 @@ function connect(){
     req.onblocked=()=>reject(Error("Database blocked"))
   })
 }
-function fileStore(action,id,value){
+function store(action,id,value){
   return new Promise((resolve,reject)=>{
     if(!db)return reject(Error("Storage unavailable"));
-    const tx=db.transaction("blobs",action==="get"?"readonly":"readwrite"),s=tx.objectStore("blobs");
-    const req=action==="put"?s.put(value,id):s[action](id);
-    tx.oncomplete=()=>resolve(req.result);tx.onerror=tx.onabort=()=>reject(tx.error)
+    const tx=db.transaction("blobs",action==="get"?"readonly":"readwrite");
+    const s=tx.objectStore("blobs"),req=action==="put"?s.put(value,id):s[action](id);
+    tx.oncomplete=()=>resolve(req.result);tx.onabort=tx.onerror=()=>reject(tx.error)
   })
 }
 
-// Disk regions only: zero-filled PE virtual tails have no corresponding file bytes.
+/* Strict UTF-8 scalar validation: reject overlong forms, surrogates,
+   out-of-range code points, stray continuations and incomplete sequences. */
+function utfSize(b,i){
+  if(i<0||i>=b.length)return 0;
+  const a=b[i];if(a<128)return 1;
+  const n=a>=0xc2&&a<=0xdf?2:a>=0xe0&&a<=0xef?3:a>=0xf0&&a<=0xf4?4:0;
+  if(!n||i+n>b.length)return 0;
+  for(let j=1;j<n;j++)if((b[i+j]&0xc0)!==0x80)return 0;
+  const s=b[i+1];
+  if((a===0xe0&&s<0xa0)||(a===0xed&&s>=0xa0)||
+     (a===0xf0&&s<0x90)||(a===0xf4&&s>=0x90))return 0;
+  return n
+}
+function scalarStart(b,i){
+  if(i>=b.length||(b[i]&0xc0)!==0x80)return i;
+  for(let j=Math.max(0,i-3);j<i;j++)if(j+utfSize(b,j)>i)return j;
+  return i
+}
+function scalar(b,i,n){
+  if(n===1)return b[i];
+  let cp=b[i]&([0,0,31,15,7][n]);
+  for(let k=1;k<n;k++)cp=(cp<<6)|(b[i+k]&63);
+  return cp
+}
+const formatControl=cp=>cp===0x061c||cp===0x200e||cp===0x200f||
+  (cp>=0x202a&&cp<=0x202e)||(cp>=0x2066&&cp<=0x2069)||cp===0xfeff;
+function preview(b,start,end,utf){
+  let text="";
+  for(let i=start;i<end;i++){
+    if(!utf){text+=b[i]>=32&&b[i]<127?String.fromCharCode(b[i]):"·";continue}
+    if(scalarStart(b,i)!==i){text+="·";continue}
+    const n=utfSize(b,i);
+    if(!n){text+="�";continue}
+    const cp=scalar(b,i,n);
+    text+=cp<32||(cp>=127&&cp<=159)||cp===0x2028||cp===0x2029||formatControl(cp)
+      ?"·":String.fromCodePoint(cp)
+  }
+  return text
+}
+function textRange(b,pos){
+  // Include the entire character when Go lands on a continuation byte.
+  let start=scalarStart(b,pos);
+  let end=Math.min(b.length,start+TEXT_BYTES);
+  if(end<b.length)end=scalarStart(b,end);
+  // Keep a CR/LF pair on one page.
+  if(end<b.length&&b[end-1]===13&&b[end]===10)end++;
+  return {start,end}
+}
+function pageText(b,start,end){
+  let s=decoder.decode(b.subarray(start,end));
+  if(start===0&&s.charCodeAt(0)===0xfeff)s=s.slice(1);
+  // Keep tabs and newlines; make other controls visible rather than executing
+  // their display effects. File text is always inserted as text, never HTML.
+  return s.replace(/\r\n?/g,"\n").replace(
+    /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,
+    c=>{const v=c.codePointAt(0);return v<32?String.fromCodePoint(0x2400+v):"⟨U+"+H(v,4)+"⟩"}
+  )
+}
+
 function inspect(b,name){
-  const d=new DataView(b.buffer,b.byteOffset,b.byteLength);
-  const U=p=>d.getUint16(p,true),D=p=>d.getUint32(p,true);
-  let kind="Raw binary",arch="Unspecified",bits=16,entry=b.length?0:null,x86=true,regions=[];
+  const d=new DataView(b.buffer,b.byteOffset,b.length);
+  const u=p=>d.getUint16(p,true),v=p=>d.getUint32(p,true);
+  let kind="Raw binary",arch="Unspecified",bits=16,x86=true,entry=null,regions=[],text=false;
   function add(name,start,length,va){
     const end=Math.min(b.length,start+length);
     if(start>=0&&start<end)regions.push({name,start,end,va:BigInt(va)})
   }
-  if(b.length>=2&&U(0)===0x5a4d){
-    if(b.length<28)throw Error("Truncated DOS header.");
-    const pe=b.length>=64?D(60):-1;
-    if(pe>=0&&pe+24<=b.length&&D(pe)===0x4550){
-      const opt=pe+24,os=U(pe+20),section=opt+os,count=U(pe+6);
-      if(os<64||section+count*40>b.length)throw Error("Truncated PE headers.");
-      const wide=U(opt)===0x20b;if(!wide&&U(opt)!==0x10b)throw Error("Unknown PE optional header.");
-      const machine=U(pe+4);bits=wide?64:32;
+  if(b.length>=2&&u(0)===0x5a4d){
+    if(b.length<28)throw Error("Truncated MZ header.");
+    const pe=b.length>=64?v(60):-1;
+    if(pe>=0&&pe+24<=b.length&&v(pe)===0x4550){
+      const opt=pe+24,os=u(pe+20),st=opt+os,count=u(pe+6);
+      if(os<64||st+count*40>b.length)throw Error("Truncated PE headers.");
+      const wide=u(opt)===0x20b;
+      if(!wide&&u(opt)!==0x10b)throw Error("Unknown PE optional-header format.");
+      const machine=u(pe+4);bits=wide?64:32;
       x86=wide?machine===0x8664:machine===0x14c;
       arch=x86?(wide?"x86-64":"i386"):"Machine "+hx(machine);
       kind=wide?"Windows PE32+":"Windows PE32";
-      const base=wide?d.getBigUint64(opt+24,true):BigInt(D(opt+28));
-      add("PE headers",0,D(opt+60),base);
+      const base=wide?d.getBigUint64(opt+24,true):BigInt(v(opt+28));
+      add("PE headers",0,v(opt+60),base);
       for(let i=0;i<count;i++){
-        const p=section+i*40;
-        const label=String.fromCharCode(...b.subarray(p,p+8)).split("\0")[0];
-        add(label||"Section "+(i+1),D(p+20),D(p+16),base+BigInt(D(p+12)))
+        const p=st+i*40,n=String.fromCharCode(...b.subarray(p,p+8)).split("\0")[0];
+        add(n||"Section "+(i+1),v(p+20),v(p+16),base+BigInt(v(p+12)))
       }
-      const ep=D(opt+16),v=base+BigInt(ep);
-      const r=regions.find(q=>v>=q.va&&v<q.va+BigInt(q.end-q.start));
-      entry=ep&&r?r.start+Number(v-r.va):null
+      const rv=v(opt+16),ep=base+BigInt(rv);
+      const q=regions.find(r=>ep>=r.va&&ep<r.va+BigInt(r.end-r.start));
+      if(rv&&q)entry=q.start+Number(ep-q.va)
     }else{
       kind="DOS MZ";arch="8086 family";
-      const start=U(8)*16,pages=U(4),last=U(2);
-      if(start<28||start>b.length||last>511)throw Error("Invalid DOS load-image header.");
+      const start=u(8)*16,last=u(2),pages=u(4);
+      if(start<28||start>b.length||last>511)throw Error("Invalid MZ load image.");
       const end=pages?(pages-1)*512+(last||512):b.length;
-      add("DOS load image",start,Math.min(b.length,end)-start,0);
-      const ep=start+U(22)*16+U(20);
-      entry=regions.some(q=>ep>=q.start&&ep<q.end)?ep:null
+      add("DOS load image",start,Math.min(end,b.length)-start,0);
+      const ep=start+u(22)*16+u(20);
+      if(regions.some(q=>ep>=q.start&&ep<q.end))entry=ep
     }
   }else{
     const com=/\.com$/i.test(name);
-    if(com){kind="DOS COM";arch="8086 family"}
-    add(com?"COM image":"Raw file",0,b.length,com?256:0)
+    text=!com&&(/\.(txt|md|log|csv|tsv|json|xml|html?|css|js|mjs|ini|cfg|yaml|yml|toml|srt|sql|py|c|cpp|h|rs|sh)$/i.test(name)||
+      (b[0]===0xef&&b[1]===0xbb&&b[2]===0xbf));
+    if(com){kind="DOS COM";arch="8086 family";entry=b.length?0:null}
+    else if(text){kind="Text document";arch="—"}
+    add(com?"COM image":text?"Document":"Raw file",0,b.length,com?256:0)
   }
-  return {kind,arch,bits,entry,x86,regions}
+  return {kind,arch,bits,x86,entry,regions,text}
 }
 const regionAt=(t,p)=>t.info.regions.find(q=>p>=q.start&&p<q.end);
-const address=(q,p)=>q?q.va+BigInt(p-q.start):BigInt(p);
-const cc="o no b ae e ne be a s ns p np l ge le g".split(" ");
-const alu="add or adc sbb and sub xor cmp".split(" ");
-const regs16="ax cx dx bx sp bp si di".split(" ");
-const regs32=regs16.map(x=>"e"+x),regs64=regs16.map(x=>"r"+x);
-const stop=()=>{throw Error("Unsupported encoding")};
+const va=(q,p)=>q?q.va+BigInt(p-q.start):BigInt(p);
 
-// Conservative integer/control-flow decoder. Unsupported encodings end the listing.
+const CC="o no b ae e ne be a s ns p np l ge le g".split(" ");
+const ALU="add or adc sbb and sub xor cmp".split(" ");
+const R16="ax cx dx bx sp bp si di".split(" "),R32=R16.map(x=>"e"+x),R64=R16.map(x=>"r"+x);
+const fail=()=>{throw Error("Unsupported encoding")};
+
+// Partial scalar x86 decoder. Unknown instructions stop the current page.
 function decode(t,start,r,end){
-  let p=start;const mode=t.bits,buf=t.b;
-  function byte(){if(p>=end||p-start>=15)stop();return buf[p++]}
+  const b=t.b,mode=t.bits;let p=start;
+  function byte(){if(p>=end||p-start>=15)fail();return b[p++]}
   function num(n,signed=false){
     let v=0n;for(let i=0;i<n;i++)v|=BigInt(byte())<<BigInt(i*8);
     return signed?BigInt.asIntN(n*8,v):v
   }
   let op,ov=false,av=false,rex=0,seg="",rep=0;
   const segs={38:"es",46:"cs",54:"ss",62:"ds",100:"fs",101:"gs"};
-  while(true){
+  for(;;){
     op=byte();
     if(op===0x66){ov=true;rex=0}
     else if(op===0x67){av=true;rex=0}
@@ -282,18 +357,16 @@ function decode(t,start,r,end){
     else break
   }
   const w=mode===64&&(rex&8)?64:mode===16?(ov?32:16):(ov?16:32);
-  const aw=av?(mode===16?32:mode===32?16:32):mode;
-  const sw=mode===64?(ov?16:64):w;
+  const aw=av?(mode===16?32:mode===32?16:32):mode,sw=mode===64?(ov?16:64):w;
   const rn=(op&7)+((rex&1)?8:0);
   function reg(i,n){
     if(i>=8)return "r"+i+({8:"b",16:"w",32:"d",64:""}[n]);
     if(n===8)return (rex?"al cl dl bl spl bpl sil dil":"al cl dl bl ah ch dh bh").split(" ")[i];
-    return (n===16?regs16:n===32?regs32:regs64)[i]
+    return (n===16?R16:n===32?R32:R64)[i]
   }
   function modrm(n){
-    const v=byte(),m=v>>6,f=(v>>3)&7,k=v&7,ri=f+((rex&4)?8:0);
-    const rm=k+((rex&1)?8:0);
-    if(m===3)return {f,ri,rm,mem:false,b:reg(rm,n)};
+    const v=byte(),m=v>>6,f=(v>>3)&7,k=v&7,ri=f+((rex&4)?8:0),rm=k+((rex&1)?8:0);
+    if(m===3)return {f,ri,mem:false,b:reg(rm,n)};
     let s="",dn=m===1?1:m===2?(aw===16?2:4):0;
     if(aw===16){
       if(!m&&k===6)dn=2;
@@ -305,20 +378,20 @@ function decode(t,start,r,end){
     }else if(!m&&k===5){dn=4;if(mode===64)s=aw===64?"rip":"eip"}
     else s=reg(rm,aw);
     if(dn){const d=num(dn,!!s);s+=d<0n?"-"+hx(-d):(s?"+":"")+hx(d)}
-    return {f,ri,rm,mem:true,b:(seg?seg+":":"")+"["+s+"]"}
+    return {f,ri,mem:true,b:(seg?seg+":":"")+"["+s+"]"}
   }
   const out=(m,a="",target=null)=>({m,a,target,len:p-start});
   const imm=(n,s=false)=>hx(num(n,s));
   const qual=(q,n)=>q.mem?({8:"byte ",16:"word ",32:"dword ",64:"qword "}[n])+q.b:q.b;
-  function pair(m,n,reverse=false){
-    const q=modrm(n),a=reg(q.ri,n);return out(m,reverse?a+", "+q.b:q.b+", "+a)
+  function pair(m,n,rev=false){
+    const q=modrm(n),a=reg(q.ri,n);return out(m,rev?a+", "+q.b:q.b+", "+a)
   }
   function rel(m,n){
-    const d=num(n,true);let va=address(r,p)+d;
-    if(mode===32&&n===2)va=BigInt.asUintN(16,va);
-    if(t.info.kind==="DOS COM"&&mode===16&&n!==4)va=BigInt.asUintN(16,va);
-    const dst=r&&t.info.regions.find(q=>va>=q.va&&va<q.va+BigInt(q.end-q.start));
-    return out(m,hx(va),dst?dst.start+Number(va-dst.va):null)
+    const d=num(n,true);let dest=va(r,p)+d;
+    if((mode===32&&n===2)||(t.info.kind==="DOS COM"&&mode===16&&n!==4))
+      dest=BigInt.asUintN(16,dest);
+    const q=r&&t.info.regions.find(x=>dest>=x.va&&dest<x.va+BigInt(x.end-x.start));
+    return out(m,hx(dest),q?q.start+Number(dest-q.va):null)
   }
   const near=mode===64?4:w/8;
   if(rep){
@@ -326,10 +399,10 @@ function decode(t,start,r,end){
     if(rep===0xf3&&op===0x0f&&byte()===0x1e){
       const x=byte();if(x===0xfa||x===0xfb)return out(x===0xfa?"endbr64":"endbr32")
     }
-    if(![0xa4,0xa5,0xa6,0xa7,0xaa,0xab,0xac,0xad,0xae,0xaf].includes(op))stop()
+    if(![0xa4,0xa5,0xa6,0xa7,0xaa,0xab,0xac,0xad,0xae,0xaf].includes(op))fail()
   }
   if(op<0x40&&(op&7)<=5){
-    const f=op&7,n=f&1?w:8,m=alu[op>>3];
+    const f=op&7,n=f&1?w:8,m=ALU[op>>3];
     return f>=4?out(m,reg(0,n)+", "+imm(Math.min(4,n/8),n===64)):pair(m,n,!!(f&2))
   }
   if(mode!==64&&op>=0x40&&op<=0x4f)return out(op<0x48?"inc":"dec",reg(rn,w));
@@ -338,41 +411,35 @@ function decode(t,start,r,end){
   if(op===0x69||op===0x6b){
     const q=modrm(w);return out("imul",reg(q.ri,w)+", "+q.b+", "+imm(op===0x6b?1:Math.min(4,w/8),true))
   }
-  if(op>=0x70&&op<=0x7f)return rel("j"+cc[op&15],1);
+  if(op>=0x70&&op<=0x7f)return rel("j"+CC[op&15],1);
   if([0x80,0x81,0x83,0xc6,0xc7].includes(op)){
     const n=op===0x80||op===0xc6?8:w,q=modrm(n);
-    if(op>=0xc6&&q.f!==0)stop();
-    return out(op>=0xc6?"mov":alu[q.f],qual(q,n)+", "+imm(op===0x83?1:Math.min(4,n/8),op===0x83||n===64))
+    if(op>=0xc6&&q.f!==0)fail();
+    return out(op>=0xc6?"mov":ALU[q.f],qual(q,n)+", "+imm(op===0x83?1:Math.min(4,n/8),op===0x83||n===64))
   }
   if(op>=0x84&&op<=0x8b)return pair(op<=0x85?"test":op<=0x87?"xchg":"mov",op&1?w:8,op>=0x8a);
-  if(op===0x8d){
-    const q=modrm(w);if(!q.mem)stop();return out("lea",reg(q.ri,w)+", "+q.b)
-  }
-  if(op===0x8f){const q=modrm(sw);if(q.f!==0)stop();return out("pop",qual(q,sw))}
+  if(op===0x8d){const q=modrm(w);if(!q.mem)fail();return out("lea",reg(q.ri,w)+", "+q.b)}
+  if(op===0x8f){const q=modrm(sw);if(q.f)fail();return out("pop",qual(q,sw))}
   if(op>=0x90&&op<=0x97)return rn?out("xchg",reg(0,w)+", "+reg(rn,w)):out("nop");
   if(op===0x98)return out(w===16?"cbw":w===32?"cwde":"cdqe");
   if(op===0x99)return out(w===16?"cwd":w===32?"cdq":"cqo");
   if(op===0x9c||op===0x9d)return out((op===0x9c?"pushf":"popf")+(sw===64?"q":sw===32?"d":""));
   if(op>=0xa0&&op<=0xa3){
-    const a=reg(0,op&1?w:8),b=(seg?seg+":":"")+"["+imm(aw/8)+"]";
-    return out("mov",op<0xa2?a+", "+b:b+", "+a)
+    const a=reg(0,op&1?w:8),s=(seg?seg+":":"")+"["+imm(aw/8)+"]";
+    return out("mov",op<0xa2?a+", "+s:s+", "+a)
   }
   if(op===0xa8||op===0xa9){
     const n=op&1?w:8;return out("test",reg(0,n)+", "+imm(Math.min(4,n/8),n===64))
   }
   if(op>=0xa4&&op<=0xaf){
-    const m=["movs","cmps","","stos","lods","scas"][(op-0xa4)>>1];
-    const cmp=m==="scas"||m==="cmps";
-    if(rep===0xf2&&!cmp)stop();
-    const prefix=rep?(rep===0xf2?"repne ":cmp?"repe ":"rep "):"";
-    return out(prefix+m+(op&1?{16:"w",32:"d",64:"q"}[w]:"b"))
+    const m=["movs","cmps","","stos","lods","scas"][(op-0xa4)>>1],cmp=m==="scas"||m==="cmps";
+    if(rep===0xf2&&!cmp)fail();
+    return out((rep?(rep===0xf2?"repne ":cmp?"repe ":"rep "):"")+m+(op&1?{16:"w",32:"d",64:"q"}[w]:"b"))
   }
-  if(op>=0xb0&&op<=0xbf){
-    const n=op<0xb8?8:w;return out("mov",reg(rn,n)+", "+imm(n/8))
-  }
+  if(op>=0xb0&&op<=0xbf){const n=op<0xb8?8:w;return out("mov",reg(rn,n)+", "+imm(n/8))}
   if([0xc0,0xc1,0xd0,0xd1,0xd2,0xd3].includes(op)){
     const n=op&1?w:8,q=modrm(n),m=["rol","ror","rcl","rcr","shl","shr","","sar"][q.f];
-    if(!m)stop();return out(m,qual(q,n)+", "+(op<0xd0?imm(1):op<0xd2?"1":"cl"))
+    if(!m)fail();return out(m,qual(q,n)+", "+(op<0xd0?imm(1):op<0xd2?"1":"cl"))
   }
   if(op===0xc2||op===0xca)return out(op===0xc2?"ret":"retf",imm(2));
   if(op===0xc8)return out("enter",imm(2)+", "+imm(1));
@@ -383,137 +450,152 @@ function decode(t,start,r,end){
     const off=imm(w/8),cs=imm(2);return out(op===0xea?"jmp far":"call far",cs+":"+off)
   }
   if(op===0xf6||op===0xf7){
-    const n=op&1?w:8,q=modrm(n);
-    if(q.f===1)stop();
+    const n=op&1?w:8,q=modrm(n);if(q.f===1)fail();
     return out(["test","","not","neg","mul","imul","div","idiv"][q.f],
       qual(q,n)+(q.f===0?", "+imm(Math.min(4,n/8),n===64):""))
   }
   if(op===0xfe||op===0xff){
-    if(p>=end)stop();const f=(buf[p]>>3)&7;
+    if(p>=end)fail();const f=(b[p]>>3)&7;
     const n=op===0xfe?8:f===6?sw:mode===64&&(f===2||f===4)?64:w;
     const q=modrm(n),m=["inc","dec","call","","jmp","","push",""][f];
-    if(!m||(op===0xfe&&f>1))stop();return out(m,qual(q,n))
+    if(!m||(op===0xfe&&f>1))fail();return out(m,qual(q,n))
   }
   if(op===0x0f){
     const x=byte();
-    if(x>=0x80&&x<=0x8f)return rel("j"+cc[x&15],near);
-    if(x>=0x40&&x<=0x4f)return pair("cmov"+cc[x&15],w,true);
-    if(x>=0x90&&x<=0x9f)return out("set"+cc[x&15],qual(modrm(8),8));
+    if(x>=0x80&&x<=0x8f)return rel("j"+CC[x&15],near);
+    if(x>=0x40&&x<=0x4f)return pair("cmov"+CC[x&15],w,true);
+    if(x>=0x90&&x<=0x9f)return out("set"+CC[x&15],qual(modrm(8),8));
     if(x===0xaf)return pair("imul",w,true);
     if([0xb6,0xb7,0xbe,0xbf].includes(x)){
-      const n=x&1?16:8,q=modrm(n);
-      return out(x<0xbe?"movzx":"movsx",reg(q.ri,w)+", "+qual(q,n))
+      const n=x&1?16:8,q=modrm(n);return out(x<0xbe?"movzx":"movsx",reg(q.ri,w)+", "+qual(q,n))
     }
-    if(x===0x1f){const q=modrm(w);if(q.f)stop();return out("nop",qual(q,w))}
+    if(x===0x1f){const q=modrm(w);if(q.f)fail();return out("nop",qual(q,w))}
     if(x>=0xc8&&x<=0xcf&&w!==16)return out("bswap",reg((x&7)+((rex&1)?8:0),w));
-    const m={5:"syscall",7:"sysret",11:"ud2",49:"rdtsc",162:"cpuid"}[x];
-    if(m)return out(m);stop()
+    const m={5:"syscall",7:"sysret",11:"ud2",49:"rdtsc",162:"cpuid"}[x];if(m)return out(m);
+    fail()
   }
-  const simple={195:"ret",201:"leave",203:"retf",204:"int3",244:"hlt",245:"cmc",
-    248:"clc",249:"stc",250:"cli",251:"sti",252:"cld",253:"std"};
-  if(op in simple)return out(simple[op]);stop()
+  const m={195:"ret",201:"leave",203:"retf",204:"int3",244:"hlt",245:"cmc",
+    248:"clc",249:"stc",250:"cli",251:"sti",252:"cld",253:"std"}[op];
+  if(m)return out(m);fail()
 }
 
-function rememberScroll(){
+function remember(){
   const t=current();if(t){t.x=$("screen").scrollLeft;t.y=$("screen").scrollTop}
 }
 function go(pos,{record=true,keepPages=false}={}){
-  const t=current();if(!t||!Number.isSafeInteger(pos)||pos<0||pos>=t.b.length)
-    return toast("That file offset is outside the file.");
+  const t=current();
+  if(!t||!Number.isSafeInteger(pos)||pos<0||pos>=t.b.length)return toast("Offset is outside this file.");
   if(record&&pos!==t.pos){t.history.push(t.pos);if(t.history.length>128)t.history.shift()}
   if(!keepPages)t.pages=[];
   t.pos=pos;t.x=t.y=0;render();save()
 }
 async function closeTab(t){
-  if(!await popup("Close file?",`Remove “${t.name}” from this workspace and its local cache? The original file will not be changed.`,
+  if(!await popup("Close file?",`Remove “${t.name}” from the workspace and its local cache? Your original file will not change.`,
     {ok:"Close tab",cancel:true}))return;
   const i=tabs.indexOf(t);if(i<0)return;
-  tabs.splice(i,1);if(active===t.id)active=tabs[Math.min(i,tabs.length-1)]?.id||"";
+  tabs.splice(i,1);if(t.id===active)active=tabs[Math.min(i,tabs.length-1)]?.id||"";
   render();save();
-  if(t.cached)try{await fileStore("delete",t.id)}catch{toast("Tab closed, but its cached copy could not be removed.")}
+  if(t.cached)try{await store("delete",t.id)}catch{toast("Could not remove the cached file.")}
 }
 function tabBar(){
   const host=$("tabs");host.replaceChildren();
-  if(!tabs.length){host.append(node("small","No open files"));return}
+  if(!tabs.length){host.append(el("small","No open files"));return}
   for(const t of tabs){
-    const box=node("div"),a=node("button",t.name),x=node("button","×");
-    box.className="tab"+(t.id===active?" active":"");a.className="name";a.title=t.name;
-    a.setAttribute("aria-current",t.id===active?"page":"false");
-    a.onclick=()=>{rememberScroll();active=t.id;render();save()};
+    const box=el("div"),a=el("button",t.name),x=el("button","×");
+    box.className="tab"+(t===current()?" active":"");a.className="name";a.title=t.name;
+    a.setAttribute("aria-current",t===current()?"page":"false");
+    a.onclick=()=>{remember();active=t.id;render();save()};
     x.setAttribute("aria-label","Close "+t.name);x.onclick=()=>closeTab(t);
     box.append(a,x);host.append(box)
   }
-  host.querySelector(".active")?.scrollIntoView({block:"nearest",inline:"nearest"})
 }
 function inspector(t,r){
   const facts=$("facts"),regions=$("regions"),sel=$("regionSelect");
   facts.replaceChildren();regions.replaceChildren();sel.replaceChildren(new Option("Regions…",""));
-  if(!t){facts.append(node("dd","—"));return}
+  if(!t){facts.append(el("dd","—"));return}
   for(const [k,v] of [
     ["File",t.name],["Format",t.info.kind],["Machine",t.info.arch],
     ["Length",t.b.length.toLocaleString()+" B"],["Entry offset",t.info.entry===null?"—":hx(t.info.entry)],
     ["Cache",t.cached?"Saved locally":"Memory only"]
-  ])facts.append(node("dt",k),node("dd",v));
+  ])facts.append(el("dt",k),el("dd",v));
   for(const q of t.info.regions){
-    const btn=node("button",q.name);btn.className="reg"+(q===r?" selected":"");
-    btn.append(node("small",H(q.start,8)+" – "+H(q.end-1,8)));
-    btn.onclick=()=>go(q.start);regions.append(btn);sel.add(new Option(q.name,q.start))
+    const btn=el("button",q.name);btn.className="reg"+(q===r?" selected":"");
+    btn.append(el("small",H(q.start,8)+" – "+H(q.end-1,8)));btn.onclick=()=>go(q.start);
+    regions.append(btn);sel.add(new Option(q.name,q.start))
   }
 }
-function render(){
-  const t=current(),sc=$("screen"),r=t&&regionAt(t,t.pos);
-  tabBar();inspector(t,r);sc.replaceChildren();nextOffset=null;
-  for(const id of ["view","bits","entry","offset","go","back","previous","next","regionSelect"])$(id).disabled=!t;
-  $("hint").textContent="";$("path").textContent="Workspace";
-  if(!t){
-    $("offset").value="";const box=node("div");box.className="empty";
-    box.append(node("strong","Open a binary to begin"),node("span","Drop files here, or use Open files. Nothing is uploaded."));
-    sc.append(box);return
-  }
-  const asm=t.view==="asm";
-  $("bits").value=t.bits;$("bits").disabled=!asm||!t.info.x86;$("view").value=t.view;
-  $("entry").disabled=t.info.entry===null;$("back").disabled=!t.history.length;
-  $("previous").disabled=asm?!t.pages.length:t.pos===0;
-  $("offset").value=H(t.pos);$("path").textContent=t.name+"  /  "+(r?.name||"Unmapped bytes")+"  /  "+hx(t.pos);
-  const table=node("table"),header=table.createTHead().insertRow(),body=table.createTBody();
-  for(const label of ["FILE OFFSET",t.info.kind==="DOS MZ"?"LOAD OFFSET":"ADDRESS","BYTES",asm?"INSTRUCTION":"ASCII"])
-    header.append(node("th",label));
+function listing(t,r){
+  const asm=t.view==="asm",utf=prefs.encoding==="utf8",table=el("table");
+  const head=table.createTHead().insertRow(),body=table.createTBody();
+  for(const s of ["FILE OFFSET",t.info.kind==="DOS MZ"?"LOAD OFFSET":"ADDRESS","BYTES",
+      asm?"INSTRUCTION":utf?"UTF-8":"ASCII"])head.append(el("th",s));
   let end=t.b.length;
   if(asm){if(r)end=r.end;else for(const q of t.info.regions)if(q.start>t.pos)end=Math.min(end,q.start)}
   let p=t.pos,halt=false;
-  for(let line=0;line<PAGE&&p<end;line++){
+  for(let line=0;line<ROWS&&p<end;line++){
     const row=body.insertRow(),q=regionAt(t,p);
     const cell=(s,cls)=>{const c=row.insertCell();c.className=cls;c.textContent=s;return c};
-    cell(H(p,8),"off");cell(q?H(address(q,p),t.bits===64?16:8):"—","addr");
+    cell(H(p,8),"off");cell(q?H(va(q,p),t.bits===64?16:8):"—","addr");
     let n,ins;
-    if(asm){
-      try{ins=decode(t,p,q,end);n=ins.len}
-      catch{n=1;halt=true}
-    }else n=Math.min(16,end-p);
-    const slice=t.b.subarray(p,p+n);
-    cell(Array.from(slice,v=>H(v,2)).join(" "),"raw");
+    if(asm){try{ins=decode(t,p,q,end);n=ins.len}catch{n=1;halt=true}}
+    else n=Math.min(16,end-p);
+    const bytes=Array.from(t.b.subarray(p,p+n),v=>H(v,2));
+    cell(bytes.map((v,i)=>!asm&&i===8?" "+v:v).join(" "),"raw");
     const code=cell("","code");
-    if(!asm)code.textContent=Array.from(slice,v=>v>=32&&v<127?String.fromCharCode(v):"·").join("");
-    else if(halt)code.textContent="— unsupported or truncated encoding";
+    if(!asm){
+      code.textContent=preview(t.b,p,p+n,utf);
+      if(utf)code.title="· = continuation byte or nonprinting character; � = invalid UTF-8"
+    }else if(halt)code.textContent="— unsupported or truncated encoding";
     else{
-      const mn=node("span",ins.m.padEnd(9));mn.className="mn";code.append(mn);
+      const m=el("span",ins.m.padEnd(9));m.className="mn";code.append(m);
       if(ins.target!==null){
-        const btn=node("button",ins.a+" ↗");btn.className="jump";btn.title="Follow to file offset "+hx(ins.target);
-        btn.onclick=()=>go(ins.target);code.append(btn)
+        const a=el("button",ins.a+" ↗");a.className="jump";a.title="Follow to "+hx(ins.target);
+        a.onclick=()=>go(ins.target);code.append(a)
       }else code.append(document.createTextNode(ins.a))
     }
     p+=n;if(halt)break
   }
-  sc.append(table);sc.scrollLeft=t.x||0;sc.scrollTop=t.y||0;
+  $("screen").append(table);
   if(!halt&&p<t.b.length)nextOffset=p;
+  $("hint").textContent=halt?"Decode stopped at "+hx(p-1)+". Switch to Hex dump or go to a known instruction.":
+    asm?(p===t.b.length?"End of file.":"Disassembly · file offset "+hx(t.pos)):
+    utf?"UTF-8 preview · continuation and nonprinting bytes: ·　 invalid bytes: �":"ASCII preview · nonprinting bytes: ·"
+}
+function render(){
+  const t=current(),sc=$("screen"),r=t&&regionAt(t,t.pos);
+  tabBar();inspector(t,r);sc.replaceChildren();nextOffset=null;
+  const view=t?.view||"asm";
+  $("bits").hidden=view!=="asm";$("encoding").hidden=view!=="hex";$("wrap").hidden=view!=="text";
+  for(const id of ["view","bits","encoding","wrap","entry","offset","go","back","previous","next","regionSelect"])
+    $(id).disabled=!t;
+  $("hint").textContent="";$("path").textContent="Workspace";$("offset").value="";
+  if(!t){
+    const box=el("div");box.className="empty";
+    box.append(el("strong","Open a file to begin"),el("span","Drop a binary or UTF-8 document here. Nothing is uploaded."));
+    sc.append(box);return
+  }
+  $("view").querySelector('[value="asm"]').disabled=!t.info.x86;
+  $("view").value=view;$("bits").value=t.bits;$("entry").disabled=t.info.entry===null;
+  $("offset").value=H(t.pos);$("back").disabled=!t.history.length;
+  $("previous").disabled=!t.pages.length&&(view==="asm"||t.pos===0);
+  $("path").textContent=t.name+"  /  "+(r?.name||"File")+"  /  "+hx(t.pos);
+  if(!t.b.length){
+    const box=el("div","This file is empty.");box.className="empty";sc.append(box)
+  }else if(view==="text"){
+    const {start,end}=textRange(t.b,t.pos);
+    const pre=el("pre",pageText(t.b,start,end));pre.className="textpage"+(prefs.wrap?" wrap":"");
+    sc.append(pre);if(end<t.b.length)nextOffset=end;
+    $("hint").textContent="UTF-8 text · bytes "+hx(start)+"–"+hx(end-1)+
+      (start!==t.pos?" · showing the whole character at the requested offset":"")+
+      (end===t.b.length?" · end of file":"")
+  }else listing(t,r);
   $("next").disabled=nextOffset===null;
-  $("hint").textContent=halt?"Decode stopped at "+hx(p-1)+". Use Hex dump or jump to a known instruction.":
-    !t.b.length?"Empty file.":p===t.b.length?"End of file.":"Page starts at "+hx(t.pos)+"."
+  sc.scrollLeft=t.x||0;sc.scrollTop=t.y||0
 }
 function changeView(){
   const t=current();if(!t)return;
-  t.view=t.info.x86?$("view").value:"hex";t.pages=[];t.y=t.x=0;render();save();
-  if(!t.info.x86)toast("This machine type supports hex view only.")
+  const v=$("view").value;t.view=v==="asm"&&!t.info.x86?"hex":v;
+  t.pages=[];t.x=t.y=0;render();save()
 }
 async function addFiles(list){
   if(busy)return toast("Please wait for the current file operation.");
@@ -523,48 +605,57 @@ async function addFiles(list){
       try{
         const data=await f.arrayBuffer(),b=new Uint8Array(data),info=inspect(b,f.name);
         const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-        let cached=true;try{await fileStore("put",id,data)}catch{cached=false}
-        rememberScroll();
-        tabs.push({id,name:f.name,b,info,cached,bits:info.bits,view:info.x86?"asm":"hex",
-          pos:info.entry??0,x:0,y:0,history:[],pages:[]});
+        let cached=true;try{await store("put",id,data)}catch{cached=false}
+        remember();
+        tabs.push({id,name:f.name,b,info,cached,bits:info.bits,
+          view:info.text?"text":info.x86?"asm":"hex",pos:info.entry??0,x:0,y:0,history:[],pages:[]});
         active=id;render();save();
-        if(!cached)toast("Opened in memory only. This tab cannot be restored after reload.")
+        if(!cached)toast("Opened in memory only. Reopen this file after a reload.")
       }catch(e){await popup("Could not open file",f.name+"\n"+e.message)}
     }
   }finally{busy=false}
 }
+
 $("open").onclick=()=>$("files").click();
 $("files").onchange=e=>{const list=[...e.target.files];e.target.value="";addFiles(list)};
 $("settings").onclick=async()=>{
   applyPrefs();
-  if(await popup("Workbench settings","Preferences apply to all tabs.",{ok:"Save settings",cancel:true,settings:true})){
-    prefs={theme:$("theme").value,size:$("size").value};applyPrefs();save()
+  if(await popup("Workbench settings","Appearance settings apply to all tabs.",
+    {ok:"Save settings",cancel:true,settings:true})){
+    prefs.theme=$("theme").value;prefs.size=$("size").value;applyPrefs();save()
   }
 };
 $("goForm").onsubmit=e=>{
   e.preventDefault();const s=$("offset").value.trim();
-  if(!/^(?:0x)?[0-9a-f]+$/i.test(s))return toast("Enter a hexadecimal file offset, for example 0x400.");
+  if(!/^(?:0x)?[0-9a-f]+$/i.test(s))return toast("Enter a hexadecimal byte offset, for example 0x400.");
   go(parseInt(s,16))
 };
 $("entry").onclick=()=>go(current().info.entry);
 $("regionSelect").onchange=e=>{if(e.target.value!=="")go(Number(e.target.value))};
 $("bits").onchange=()=>{const t=current();t.bits=+$("bits").value;t.pages=[];t.x=t.y=0;render();save()};
 $("view").onchange=changeView;
+$("encoding").onchange=()=>{remember();prefs.encoding=$("encoding").value;render();save()};
+$("wrap").onclick=()=>{remember();prefs.wrap=!prefs.wrap;applyPrefs();render();save()};
 $("back").onclick=()=>{const t=current();if(t.history.length)go(t.history.pop(),{record:false})};
 $("next").onclick=()=>{
-  if(nextOffset===null)return;const t=current();
+  const t=current();if(nextOffset===null)return;
   t.pages.push(t.pos);if(t.pages.length>128)t.pages.shift();go(nextOffset,{keepPages:true})
 };
 $("previous").onclick=()=>{
-  const t=current();if(t.pages.length)go(t.pages.pop(),{keepPages:true});
-  else if(t.view==="hex")go(Math.max(0,t.pos-16*PAGE))
+  const t=current();
+  if(t.pages.length)go(t.pages.pop(),{keepPages:true});
+  else if(t.view==="hex")go(Math.max(0,t.pos-ROWS*16));
+  else if(t.view==="text")go(scalarStart(t.b,Math.max(0,t.pos-TEXT_BYTES)))
 };
-$("screen").onscroll=()=>{rememberScroll();delayedSave()};
+$("screen").onscroll=()=>{if(current()){remember();clearTimeout(saveTimer);saveTimer=setTimeout(save,180)}};
 document.addEventListener("keydown",e=>{
   if($("popup").open||!current()||e.ctrlKey||e.metaKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
   if(e.altKey){if(e.key==="ArrowLeft"){e.preventDefault();$("back").click()}return}
   if(e.key.toLowerCase()==="g"){e.preventDefault();$("offset").focus();$("offset").select()}
-  if(e.key.toLowerCase()==="v"){$("view").value=current().view==="asm"?"hex":"asm";changeView()}
+  if(e.key.toLowerCase()==="v"){
+    e.preventDefault();const t=current(),m=t.info.x86?["asm","hex","text"]:["hex","text"];
+    $("view").value=m[(m.indexOf(t.view)+1)%m.length];changeView()
+  }
 });
 window.addEventListener("dragover",e=>{e.preventDefault();if(!$("popup").open)document.body.classList.add("drag")});
 window.addEventListener("dragleave",e=>{if(!e.relatedTarget)document.body.classList.remove("drag")});
@@ -572,22 +663,27 @@ window.addEventListener("drop",e=>{
   e.preventDefault();document.body.classList.remove("drag");
   if(!$("popup").open&&!$("app").inert)addFiles([...e.dataTransfer.files])
 });
+
 (async()=>{
   $("app").inert=true;let missing=0;
   try{
     let s={};try{s=JSON.parse(localStorage.getItem(SESSION)||"{}")||{}}catch{}
-    if(["classic","night"].includes(s.prefs?.theme))prefs.theme=s.prefs.theme;
-    if(["12","13","14","16","18"].includes(s.prefs?.size))prefs.size=s.prefs.size;
+    const p=s.prefs||{};
+    if(["night","classic"].includes(p.theme))prefs.theme=p.theme;
+    if(["12","13","14","16","18"].includes(p.size))prefs.size=p.size;
+    if(["ascii","utf8"].includes(p.encoding))prefs.encoding=p.encoding;
+    if(typeof p.wrap==="boolean")prefs.wrap=p.wrap;
     applyPrefs();
     try{db=await connect()}catch{$("storage").textContent="File cache unavailable"}
     for(const a of Array.isArray(s.tabs)?s.tabs:[]){
       try{
-        const data=await fileStore("get",a.id);if(!(data instanceof ArrayBuffer))throw Error();
+        const data=await store("get",a.id);if(!(data instanceof ArrayBuffer))throw Error();
         const b=new Uint8Array(data),info=inspect(b,a.name);
         const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<b.length;
         const trail=v=>Array.isArray(v)?v.filter(valid).slice(-64):[];
         tabs.push({id:a.id,name:a.name,b,info,cached:true,pos:valid(a.pos)?a.pos:info.entry??0,
-          bits:[16,32,64].includes(a.bits)?a.bits:info.bits,view:a.view==="asm"&&info.x86?"asm":"hex",
+          bits:[16,32,64].includes(a.bits)?a.bits:info.bits,
+          view:a.view==="text"?"text":a.view==="asm"&&info.x86?"asm":"hex",
           x:Number(a.x)||0,y:Number(a.y)||0,history:trail(a.history),pages:trail(a.pages)})
       }catch{missing++}
     }
@@ -595,7 +691,7 @@ window.addEventListener("drop",e=>{
     render();if(missing)toast(`${missing} tab(s) could not be restored. Reopen their files from disk.`)
   }finally{
     $("app").inert=false;
-    window.addEventListener("pagehide",()=>{rememberScroll();save()})
+    window.addEventListener("pagehide",()=>{remember();save()})
   }
 })();
 </script>
