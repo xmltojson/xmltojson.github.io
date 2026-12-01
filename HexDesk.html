@@ -115,14 +115,13 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
           <option value="hex">Hex dump</option>
           <option value="text">Text</option>
         </select>
-        <select id="bits" aria-label="Instruction mode">
-          <option value="16">16-bit</option><option value="32">32-bit</option>
-          <option value="64">64-bit</option>
+        <select id="bits" aria-label="Instruction mode for this tab" title="Instruction mode for this tab">
+          <option value="16">16-bit</option><option value="32">32-bit</option><option value="64">64-bit</option>
         </select>
-        <select id="encoding" aria-label="Hex character column encoding" hidden>
+        <select id="encoding" aria-label="Hex preview encoding for this tab" title="Hex preview encoding for this tab" hidden>
           <option value="utf8">UTF-8 preview</option><option value="ascii">ASCII preview</option>
         </select>
-        <button id="wrap" aria-pressed="true" hidden>Wrap: on</button>
+        <button id="wrap" aria-pressed="true" title="Text wrapping for this tab" hidden>Wrap: on</button>
         <button id="entry">Entry point</button>
         <select id="regionSelect" class="mobile" aria-label="Jump to region"></select>
         <span class="spacer"></span>
@@ -135,10 +134,8 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
       <div id="path">Workspace</div>
       <div id="screen" tabindex="0" aria-label="File contents"></div>
       <div class="nav">
-        <button id="back">← Back</button>
-        <button id="previous">‹ Previous page</button>
-        <button id="next">Next page ›</button>
-        <span class="spacer"></span>
+        <button id="back">← Back</button><button id="previous">‹ Previous page</button>
+        <button id="next">Next page ›</button><span class="spacer"></span>
         <small class="muted shortcut">G · offset　 V · cycle view　 Alt+← · back</small>
       </div>
     </article>
@@ -148,16 +145,15 @@ dialog .actions{justify-content:flex-end;margin-top:18px}
     <span id="hint" role="status"></span><span id="storage">Local workspace</span>
   </footer>
 </main>
-
 <dialog id="popup" aria-labelledby="popTitle">
   <h3 id="popTitle"></h3><p id="popText"></p>
   <div id="prefFields" hidden>
-    <label>Palette
-      <select id="theme"><option value="night">Workbench</option><option value="classic">DOS blue</option></select>
-    </label>
-    <label>Listing font size
-      <select id="size"><option>12</option><option>13</option><option>14</option><option>16</option><option>18</option></select>
-    </label>
+    <label>Palette <select id="theme">
+      <option value="night">Workbench</option><option value="classic">DOS blue</option>
+    </select></label>
+    <label>Listing font size <select id="size">
+      <option>12</option><option>13</option><option>14</option><option>16</option><option>18</option>
+    </select></label>
   </div>
   <form method="dialog" class="actions">
     <button id="cancel" value="cancel">Cancel</button><button id="ok" class="primary" value="ok">OK</button>
@@ -174,8 +170,9 @@ const H=(n,p=0)=>n.toString(16).toUpperCase().padStart(p,"0");
 const hx=n=>n<0?"-0x"+H(-n):"0x"+H(n);
 const SESSION="hexdesk.workbench.v2", ROWS=96, TEXT_BYTES=8192;
 const decoder=new TextDecoder("utf-8",{ignoreBOM:true});
+const validEncoding=v=>v==="ascii"||v==="utf8";
+const prefs={theme:"night",size:"14"};
 let tabs=[],active="",db=null,nextOffset=null,busy=false,saveTimer,toastTimer;
-let prefs={theme:"night",size:"14",encoding:"utf8",wrap:true};
 const current=()=>tabs.find(t=>t.id===active);
 
 function toast(s){
@@ -189,19 +186,17 @@ function popup(title,text,{ok="OK",cancel=false,settings=false}={}){
   d.returnValue="";d.showModal();(cancel?$("cancel"):$("ok")).focus();
   return new Promise(resolve=>d.addEventListener("close",()=>resolve(d.returnValue==="ok"),{once:true}))
 }
-function applyPrefs(){
+function applyAppearance(){
   document.body.classList.toggle("classic",prefs.theme==="classic");
   document.documentElement.style.setProperty("--fs",prefs.size+"px");
-  $("theme").value=prefs.theme;$("size").value=prefs.size;
-  $("encoding").value=prefs.encoding;$("wrap").textContent="Wrap: "+(prefs.wrap?"on":"off");
-  $("wrap").setAttribute("aria-pressed",String(prefs.wrap))
+  $("theme").value=prefs.theme;$("size").value=prefs.size
 }
 function save(){
   clearTimeout(saveTimer);
   try{
     localStorage.setItem(SESSION,JSON.stringify({active,prefs,tabs:tabs.map(t=>({
-      id:t.id,name:t.name,pos:t.pos,view:t.view,bits:t.bits,x:t.x,y:t.y,
-      history:t.history.slice(-64),pages:t.pages.slice(-64)
+      id:t.id,name:t.name,pos:t.pos,view:t.view,bits:t.bits,encoding:t.encoding,wrap:t.wrap,
+      x:t.x,y:t.y,history:t.history.slice(-64),pages:t.pages.slice(-64)
     }))}))
   }catch{$("storage").textContent="Session settings unavailable"}
 }
@@ -222,59 +217,45 @@ function store(action,id,value){
   })
 }
 
-/* Strict UTF-8 scalar validation: reject overlong forms, surrogates,
-   out-of-range code points, stray continuations and incomplete sequences. */
+// Number of bytes in a valid UTF-8 scalar starting at i, or zero.
 function utfSize(b,i){
   if(i<0||i>=b.length)return 0;
   const a=b[i];if(a<128)return 1;
-  const n=a>=0xc2&&a<=0xdf?2:a>=0xe0&&a<=0xef?3:a>=0xf0&&a<=0xf4?4:0;
+  const n=a>=194&&a<=223?2:a>=224&&a<=239?3:a>=240&&a<=244?4:0;
   if(!n||i+n>b.length)return 0;
-  for(let j=1;j<n;j++)if((b[i+j]&0xc0)!==0x80)return 0;
+  for(let j=1;j<n;j++)if((b[i+j]&192)!==128)return 0;
   const s=b[i+1];
-  if((a===0xe0&&s<0xa0)||(a===0xed&&s>=0xa0)||
-     (a===0xf0&&s<0x90)||(a===0xf4&&s>=0x90))return 0;
+  if((a===224&&s<160)||(a===237&&s>=160)||(a===240&&s<144)||(a===244&&s>=144))return 0;
   return n
 }
 function scalarStart(b,i){
-  if(i>=b.length||(b[i]&0xc0)!==0x80)return i;
+  if(i>=b.length||(b[i]&192)!==128)return i;
   for(let j=Math.max(0,i-3);j<i;j++)if(j+utfSize(b,j)>i)return j;
   return i
 }
-function scalar(b,i,n){
-  if(n===1)return b[i];
-  let cp=b[i]&([0,0,31,15,7][n]);
-  for(let k=1;k<n;k++)cp=(cp<<6)|(b[i+k]&63);
-  return cp
-}
-const formatControl=cp=>cp===0x061c||cp===0x200e||cp===0x200f||
-  (cp>=0x202a&&cp<=0x202e)||(cp>=0x2066&&cp<=0x2069)||cp===0xfeff;
-function preview(b,start,end,utf){
-  let text="";
+function preview(b,start,end,encoding){
+  let s="";
   for(let i=start;i<end;i++){
-    if(!utf){text+=b[i]>=32&&b[i]<127?String.fromCharCode(b[i]):"·";continue}
-    if(scalarStart(b,i)!==i){text+="·";continue}
+    if(encoding==="ascii"){s+=b[i]>=32&&b[i]<127?String.fromCharCode(b[i]):"·";continue}
+    if(scalarStart(b,i)!==i){s+="·";continue}
     const n=utfSize(b,i);
-    if(!n){text+="�";continue}
-    const cp=scalar(b,i,n);
-    text+=cp<32||(cp>=127&&cp<=159)||cp===0x2028||cp===0x2029||formatControl(cp)
-      ?"·":String.fromCodePoint(cp)
+    if(!n){s+="�";continue}
+    let cp=n===1?b[i]:b[i]&[0,0,31,15,7][n];
+    for(let k=1;k<n;k++)cp=(cp<<6)|(b[i+k]&63);
+    s+=cp<32||(cp>=127&&cp<=159)||cp===0x061c||cp===0x200e||cp===0x200f||
+      (cp>=0x2028&&cp<=0x202e)||(cp>=0x2066&&cp<=0x2069)||cp===0xfeff?"·":String.fromCodePoint(cp)
   }
-  return text
+  return s
 }
 function textRange(b,pos){
-  // Include the entire character when Go lands on a continuation byte.
-  let start=scalarStart(b,pos);
-  let end=Math.min(b.length,start+TEXT_BYTES);
-  if(end<b.length)end=scalarStart(b,end);
-  // Keep a CR/LF pair on one page.
+  const start=scalarStart(b,pos);
+  let end=scalarStart(b,Math.min(b.length,start+TEXT_BYTES));
   if(end<b.length&&b[end-1]===13&&b[end]===10)end++;
   return {start,end}
 }
 function pageText(b,start,end){
   let s=decoder.decode(b.subarray(start,end));
-  if(start===0&&s.charCodeAt(0)===0xfeff)s=s.slice(1);
-  // Keep tabs and newlines; make other controls visible rather than executing
-  // their display effects. File text is always inserted as text, never HTML.
+  if(!start&&s.charCodeAt(0)===0xfeff)s=s.slice(1);
   return s.replace(/\r\n?/g,"\n").replace(
     /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,
     c=>{const v=c.codePointAt(0);return v<32?String.fromCodePoint(0x2400+v):"⟨U+"+H(v,4)+"⟩"}
@@ -296,11 +277,9 @@ function inspect(b,name){
       const opt=pe+24,os=u(pe+20),st=opt+os,count=u(pe+6);
       if(os<64||st+count*40>b.length)throw Error("Truncated PE headers.");
       const wide=u(opt)===0x20b;
-      if(!wide&&u(opt)!==0x10b)throw Error("Unknown PE optional-header format.");
-      const machine=u(pe+4);bits=wide?64:32;
-      x86=wide?machine===0x8664:machine===0x14c;
-      arch=x86?(wide?"x86-64":"i386"):"Machine "+hx(machine);
-      kind=wide?"Windows PE32+":"Windows PE32";
+      if(!wide&&u(opt)!==0x10b)throw Error("Unknown PE optional header.");
+      const machine=u(pe+4);bits=wide?64:32;x86=wide?machine===0x8664:machine===0x14c;
+      arch=x86?(wide?"x86-64":"i386"):"Machine "+hx(machine);kind=wide?"Windows PE32+":"Windows PE32";
       const base=wide?d.getBigUint64(opt+24,true):BigInt(v(opt+28));
       add("PE headers",0,v(opt+60),base);
       for(let i=0;i<count;i++){
@@ -322,7 +301,7 @@ function inspect(b,name){
   }else{
     const com=/\.com$/i.test(name);
     text=!com&&(/\.(txt|md|log|csv|tsv|json|xml|html?|css|js|mjs|ini|cfg|yaml|yml|toml|srt|sql|py|c|cpp|h|rs|sh)$/i.test(name)||
-      (b[0]===0xef&&b[1]===0xbb&&b[2]===0xbf));
+      (b[0]===239&&b[1]===187&&b[2]===191));
     if(com){kind="DOS COM";arch="8086 family";entry=b.length?0:null}
     else if(text){kind="Text document";arch="—"}
     add(com?"COM image":text?"Document":"Raw file",0,b.length,com?256:0)
@@ -337,7 +316,7 @@ const ALU="add or adc sbb and sub xor cmp".split(" ");
 const R16="ax cx dx bx sp bp si di".split(" "),R32=R16.map(x=>"e"+x),R64=R16.map(x=>"r"+x);
 const fail=()=>{throw Error("Unsupported encoding")};
 
-// Partial scalar x86 decoder. Unknown instructions stop the current page.
+// Partial x86 decoder: do not guess the length of an unknown opcode.
 function decode(t,start,r,end){
   const b=t.b,mode=t.bits;let p=start;
   function byte(){if(p>=end||p-start>=15)fail();return b[p++]}
@@ -369,8 +348,7 @@ function decode(t,start,r,end){
     if(m===3)return {f,ri,mem:false,b:reg(rm,n)};
     let s="",dn=m===1?1:m===2?(aw===16?2:4):0;
     if(aw===16){
-      if(!m&&k===6)dn=2;
-      else s=["bx+si","bx+di","bp+si","bp+di","si","di","bp","bx"][k]
+      if(!m&&k===6)dn=2;else s=["bx+si","bx+di","bp+si","bp+di","si","di","bp","bx"][k]
     }else if(k===4){
       const sib=byte(),scale=1<<(sib>>6),ix=((sib>>3)&7)+((rex&2)?8:0),base=sib&7;
       if(!m&&base===5)dn=4;else s=reg(base+((rex&1)?8:0),aw);
@@ -388,8 +366,7 @@ function decode(t,start,r,end){
   }
   function rel(m,n){
     const d=num(n,true);let dest=va(r,p)+d;
-    if((mode===32&&n===2)||(t.info.kind==="DOS COM"&&mode===16&&n!==4))
-      dest=BigInt.asUintN(16,dest);
+    if((mode===32&&n===2)||(t.info.kind==="DOS COM"&&mode===16&&n!==4))dest=BigInt.asUintN(16,dest);
     const q=r&&t.info.regions.find(x=>dest>=x.va&&dest<x.va+BigInt(x.end-x.start));
     return out(m,hx(dest),q?q.start+Number(dest-q.va):null)
   }
@@ -479,6 +456,24 @@ function decode(t,start,r,end){
   if(m)return out(m);fail()
 }
 
+// Creation and restoration share defaults. Legacy workspace settings are only
+// supplied when restoring existing tabs, never when opening a new file.
+function makeTab(id,name,data,cached,a={},legacy={}){
+  const b=new Uint8Array(data),info=inspect(b,name);
+  const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<b.length;
+  const trail=v=>Array.isArray(v)?v.filter(valid).slice(-64):[];
+  const views=info.x86?["asm","hex","text"]:["hex","text"];
+  return {
+    id,name,b,info,cached,
+    bits:[16,32,64].includes(a.bits)?a.bits:info.bits,
+    encoding:validEncoding(a.encoding)?a.encoding:validEncoding(legacy.encoding)?legacy.encoding:"utf8",
+    wrap:typeof a.wrap==="boolean"?a.wrap:typeof legacy.wrap==="boolean"?legacy.wrap:true,
+    view:views.includes(a.view)?a.view:info.text?"text":views[0],
+    pos:valid(a.pos)?a.pos:info.entry??0,
+    x:Number.isFinite(a.x)?a.x:0,y:Number.isFinite(a.y)?a.y:0,
+    history:trail(a.history),pages:trail(a.pages)
+  }
+}
 function remember(){
   const t=current();if(t){t.x=$("screen").scrollLeft;t.y=$("screen").scrollTop}
 }
@@ -525,7 +520,7 @@ function inspector(t,r){
   }
 }
 function listing(t,r){
-  const asm=t.view==="asm",utf=prefs.encoding==="utf8",table=el("table");
+  const asm=t.view==="asm",utf=t.encoding==="utf8",table=el("table");
   const head=table.createTHead().insertRow(),body=table.createTBody();
   for(const s of ["FILE OFFSET",t.info.kind==="DOS MZ"?"LOAD OFFSET":"ADDRESS","BYTES",
       asm?"INSTRUCTION":utf?"UTF-8":"ASCII"])head.append(el("th",s));
@@ -543,7 +538,7 @@ function listing(t,r){
     cell(bytes.map((v,i)=>!asm&&i===8?" "+v:v).join(" "),"raw");
     const code=cell("","code");
     if(!asm){
-      code.textContent=preview(t.b,p,p+n,utf);
+      code.textContent=preview(t.b,p,p+n,t.encoding);
       if(utf)code.title="· = continuation byte or nonprinting character; � = invalid UTF-8"
     }else if(halt)code.textContent="— unsupported or truncated encoding";
     else{
@@ -569,13 +564,16 @@ function render(){
   for(const id of ["view","bits","encoding","wrap","entry","offset","go","back","previous","next","regionSelect"])
     $(id).disabled=!t;
   $("hint").textContent="";$("path").textContent="Workspace";$("offset").value="";
+  $("view").value=view;
   if(!t){
     const box=el("div");box.className="empty";
     box.append(el("strong","Open a file to begin"),el("span","Drop a binary or UTF-8 document here. Nothing is uploaded."));
     sc.append(box);return
   }
   $("view").querySelector('[value="asm"]').disabled=!t.info.x86;
-  $("view").value=view;$("bits").value=t.bits;$("entry").disabled=t.info.entry===null;
+  $("bits").value=t.bits;$("encoding").value=t.encoding;
+  $("wrap").textContent="Wrap: "+(t.wrap?"on":"off");$("wrap").setAttribute("aria-pressed",String(t.wrap));
+  $("entry").disabled=t.info.entry===null;
   $("offset").value=H(t.pos);$("back").disabled=!t.history.length;
   $("previous").disabled=!t.pages.length&&(view==="asm"||t.pos===0);
   $("path").textContent=t.name+"  /  "+(r?.name||"File")+"  /  "+hx(t.pos);
@@ -583,14 +581,14 @@ function render(){
     const box=el("div","This file is empty.");box.className="empty";sc.append(box)
   }else if(view==="text"){
     const {start,end}=textRange(t.b,t.pos);
-    const pre=el("pre",pageText(t.b,start,end));pre.className="textpage"+(prefs.wrap?" wrap":"");
+    const pre=el("pre",pageText(t.b,start,end));pre.className="textpage"+(t.wrap?" wrap":"");
     sc.append(pre);if(end<t.b.length)nextOffset=end;
     $("hint").textContent="UTF-8 text · bytes "+hx(start)+"–"+hx(end-1)+
       (start!==t.pos?" · showing the whole character at the requested offset":"")+
       (end===t.b.length?" · end of file":"")
   }else listing(t,r);
   $("next").disabled=nextOffset===null;
-  sc.scrollLeft=t.x||0;sc.scrollTop=t.y||0
+  sc.scrollLeft=t.x;sc.scrollTop=t.y
 }
 function changeView(){
   const t=current();if(!t)return;
@@ -603,26 +601,23 @@ async function addFiles(list){
   try{
     for(const f of list){
       try{
-        const data=await f.arrayBuffer(),b=new Uint8Array(data),info=inspect(b,f.name);
+        const data=await f.arrayBuffer();
         const id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
-        let cached=true;try{await store("put",id,data)}catch{cached=false}
-        remember();
-        tabs.push({id,name:f.name,b,info,cached,bits:info.bits,
-          view:info.text?"text":info.x86?"asm":"hex",pos:info.entry??0,x:0,y:0,history:[],pages:[]});
-        active=id;render();save();
-        if(!cached)toast("Opened in memory only. Reopen this file after a reload.")
+        const t=makeTab(id,f.name,data,false);
+        try{await store("put",id,data);t.cached=true}catch{}
+        remember();tabs.push(t);active=id;render();save();
+        if(!t.cached)toast("Opened in memory only. Reopen this file after a reload.")
       }catch(e){await popup("Could not open file",f.name+"\n"+e.message)}
     }
   }finally{busy=false}
 }
-
 $("open").onclick=()=>$("files").click();
 $("files").onchange=e=>{const list=[...e.target.files];e.target.value="";addFiles(list)};
 $("settings").onclick=async()=>{
-  applyPrefs();
-  if(await popup("Workbench settings","Appearance settings apply to all tabs.",
+  applyAppearance();
+  if(await popup("Workbench settings","Palette and font size apply to all tabs. Instruction mode, hex preview encoding, and text wrapping are saved separately for each tab.",
     {ok:"Save settings",cancel:true,settings:true})){
-    prefs.theme=$("theme").value;prefs.size=$("size").value;applyPrefs();save()
+    prefs.theme=$("theme").value;prefs.size=$("size").value;applyAppearance();save()
   }
 };
 $("goForm").onsubmit=e=>{
@@ -634,8 +629,14 @@ $("entry").onclick=()=>go(current().info.entry);
 $("regionSelect").onchange=e=>{if(e.target.value!=="")go(Number(e.target.value))};
 $("bits").onchange=()=>{const t=current();t.bits=+$("bits").value;t.pages=[];t.x=t.y=0;render();save()};
 $("view").onchange=changeView;
-$("encoding").onchange=()=>{remember();prefs.encoding=$("encoding").value;render();save()};
-$("wrap").onclick=()=>{remember();prefs.wrap=!prefs.wrap;applyPrefs();render();save()};
+$("encoding").onchange=()=>{
+  const t=current();if(!t)return;
+  remember();t.encoding=$("encoding").value;render();save()
+};
+$("wrap").onclick=()=>{
+  const t=current();if(!t)return;
+  remember();t.wrap=!t.wrap;render();save()
+};
 $("back").onclick=()=>{const t=current();if(t.history.length)go(t.history.pop(),{record:false})};
 $("next").onclick=()=>{
   const t=current();if(nextOffset===null)return;
@@ -668,27 +669,21 @@ window.addEventListener("drop",e=>{
   $("app").inert=true;let missing=0;
   try{
     let s={};try{s=JSON.parse(localStorage.getItem(SESSION)||"{}")||{}}catch{}
-    const p=s.prefs||{};
-    if(["night","classic"].includes(p.theme))prefs.theme=p.theme;
-    if(["12","13","14","16","18"].includes(p.size))prefs.size=p.size;
-    if(["ascii","utf8"].includes(p.encoding))prefs.encoding=p.encoding;
-    if(typeof p.wrap==="boolean")prefs.wrap=p.wrap;
-    applyPrefs();
+    const legacy=s.prefs||{};
+    if(["night","classic"].includes(legacy.theme))prefs.theme=legacy.theme;
+    if(["12","13","14","16","18"].includes(legacy.size))prefs.size=legacy.size;
+    applyAppearance();
     try{db=await connect()}catch{$("storage").textContent="File cache unavailable"}
     for(const a of Array.isArray(s.tabs)?s.tabs:[]){
       try{
         const data=await store("get",a.id);if(!(data instanceof ArrayBuffer))throw Error();
-        const b=new Uint8Array(data),info=inspect(b,a.name);
-        const valid=n=>Number.isSafeInteger(n)&&n>=0&&n<b.length;
-        const trail=v=>Array.isArray(v)?v.filter(valid).slice(-64):[];
-        tabs.push({id:a.id,name:a.name,b,info,cached:true,pos:valid(a.pos)?a.pos:info.entry??0,
-          bits:[16,32,64].includes(a.bits)?a.bits:info.bits,
-          view:a.view==="text"?"text":a.view==="asm"&&info.x86?"asm":"hex",
-          x:Number(a.x)||0,y:Number(a.y)||0,history:trail(a.history),pages:trail(a.pages)})
+        tabs.push(makeTab(a.id,a.name,data,true,a,legacy))
       }catch{missing++}
     }
     active=tabs.some(t=>t.id===s.active)?s.active:tabs[0]?.id||"";
-    render();if(missing)toast(`${missing} tab(s) could not be restored. Reopen their files from disk.`)
+    render();
+    if(missing)toast(`${missing} tab(s) could not be restored. Reopen their files from disk.`);
+    else if("encoding" in Object(legacy)||"wrap" in Object(legacy))save()
   }finally{
     $("app").inert=false;
     window.addEventListener("pagehide",()=>{remember();save()})
