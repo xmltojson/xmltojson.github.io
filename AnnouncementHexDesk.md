@@ -1,45 +1,44 @@
 Dear Community,
 
-Ever wondered what the first instruction in an old DOS program looks like? 💾
+Ever wondered where a DOS program begins—or what the bytes in a Windows executable mean? 💾
 
-Meet **HexDesk**, a Hiew-inspired, read-only binary workbench that runs in your browser. Open an executable, jump to its entry point, and see the bytes behind each instruction. Your files stay on your device—nothing is uploaded or executed.
+Meet **HexDesk**, a Hiew-inspired binary workbench that runs in your browser. Drop in a file, jump to its entry point, and switch between machine instructions and raw bytes. Your files stay on your device: nothing is uploaded, executed, or modified.
 
 🎁 **WHAT’S INSIDE:**
 
-💾 **DOS and Windows support** — Inspect DOS `.COM` and MZ executables, Windows PE32 and PE32+ files, and raw binaries.
+🔍 **Interactive Disassembly** — Read common 16-, 32-, and 64-bit x86 instructions, follow branch targets marked `↗`, and use **Back** to return.  
+🔢 **Hex Dump** — View 16 bytes per row alongside their ASCII representation to spot strings and inspect headers.  
+🗺️ **Region Map** — Jump to a PE section such as `.text` or navigate directly to a hexadecimal file offset.  
+📑 **Multiple Tabs** — Keep a DOS `.COM` file, an MZ executable, and a Windows PE file open with independent views and navigation histories.  
+🎨 **Two Palettes** — Choose the dark **Workbench** palette or switch to **DOS blue** for the classic Hiew look.
 
-🔍 **Interactive disassembly** — Read common 16-, 32-, and 64-bit x86 instructions. Click a target marked `↗` to follow a mapped branch or call, then use **Back** to return.
+📂 **OPENING FILES IS SIMPLE:**
 
-🔢 **Hex dump** — View 16 bytes per row alongside their printable characters. Separate columns distinguish a byte’s offset in the file from its mapped address.
-
-🗺️ **File inspector and region map** — Check the machine type, jump to the entry point, or select a section such as `.text` to start exploring.
-
-🎨 **Two palettes** — Choose **Workbench** for a modern dark interface or **DOS blue** for a classic Hiew look.
-
-📂 **OPEN A FILE AND PICK UP WHERE YOU LEFT OFF:**
-
-✓ Drag in several binaries to open each one in its own tab.  
-✓ Reload to restore cached files and your place in each listing when browser storage is available.  
-✓ Close a tab to remove its cached copy without changing the original file.
+✓ Click **Open files** or drag one or more binaries into the workbench.  
+✓ Select **Entry point** to jump to the program’s starting instruction when available.  
+✓ Leave tabs open to resume after a reload when browser storage is available. Closing a tab removes its cached copy, not the original file.
 
 🖥️ **TECHNICAL HIGHLIGHTS:**
 
-✓ Pure HTML, CSS, and JavaScript—no external dependencies or build step.  
-✓ IndexedDB stores file contents locally; `localStorage` remembers settings and navigation.  
-✓ The partial x86 decoder stops at unsupported instructions rather than guessing their length. Switch to **Hex dump** to inspect those bytes directly.
+✓ Pure HTML, CSS, and JavaScript—no installation or external dependencies.  
+✓ A file inspector and region sidebar on desktop, with a compact region selector on mobile.  
+✓ IndexedDB caches file contents locally; `localStorage` remembers your preferences and tab positions.  
+✓ The partial x86 decoder stops at unsupported instructions instead of guessing. Switch to **Hex dump** to inspect the bytes at that offset.
 
-🎯 **PERFECT FOR:** Retrocomputing enthusiasts revisiting DOS programs, assembly learners matching instructions to bytes, and developers exploring executable formats.
+🎯 **PERFECT FOR:**
+
+• Retrocomputing enthusiasts revisiting DOS programs  
+• Students connecting assembly instructions to their byte encodings  
+• Developers exploring executable headers, sections, and entry points  
 
 ⌨️ **KEYBOARD SHORTCUTS:**
 
 `G` → Focus the hexadecimal file-offset field  
 `V` → Toggle disassembly and hex views for an x86 file  
-`Alt` + `←` → Go back in the current tab’s navigation history  
+`Alt` + `←` → Go back in the current tab  
 
-🔗 **[Try HexDesk in your browser](https://hexdesk.github.io/)**
+🔗 **Try HexDesk: https://hexdesk.github.io/**
 
-Happy exploring! 💾
+**P.S.** For a first look, open a DOS `.COM` file in **DOS blue** and press `V`. The file offset stays the same, so you can compare an instruction with the exact bytes that encode it. 💾
 
-**P.S.** Open a DOS `.COM` file and compare the first row’s address columns. File offset `00000000` maps to load offset `00000100` because DOS reserves the first 256 bytes of the program’s segment for the Program Segment Prefix.
-
-#HexDesk #RetroComputing #Disassembly #AssemblyLanguage #OpenSource
+#HexDesk #Retrocomputing #Disassembly #HexViewer #WebDevelopment
