@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<!-- MIT License
+Copyright (c) 2025-2027 Yuliya Kolesnikova <0009-0000-6151-7415@orcid.org>
+
+Personalized links:
+  birthday.html?name=Anna&age=30
+  birthday.html?name=Олена&age=25
+
+Names support Unicode and are limited to 20 characters.
+Age must be a whole number from 1 to 150.
+-->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Eine persönliche Geburtstagskarte mit Schokoladentorte, Kirschen und Kerzenlicht.">
+<link rel="icon" type="image/x-icon" href="favicon.ico"/>
+<title>Geburtstagskarte</title>
+
+<style>
+    * { box-sizing: border-box; }
+    :root {
+        color-scheme: light;
+        --bg: #e9dcd4;
+        --sky: #fff5e7;
+        --paper: #fffcf6;
+        --ink: #38242b;
+        --muted: #715c61;
+        --line: #dfcec5;
+        --soft: #f6ece5;
+        --accent: #853249;
+        --on-accent: #fffaf6;
+        --room-a: #47334a;
+        --room-b: #996266;
+        --room-c: #edba8b;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    :root.dark {
+        color-scheme: dark;
+        --bg: #191722;
+        --sky: #3a2e40;
+        --paper: #2b232d;
+        --ink: #fff1e3;
+        --muted: #d5c0c4;
+        --line: #5d4852;
+        --soft: #392d37;
+        --accent: #f5b5c1;
+        --on-accent: #3c2330;
+        --room-a: #141729;
+        --room-b: #48384e;
+        --room-c: #a77067;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: clamp(10px, 3vmin, 32px);
+        color: var(--ink);
+        background:
+            radial-gradient(ellipse at 10% 5%, var(--sky), transparent 60%),
+            radial-gradient(ellipse at 93% 96%, #a76f7b33, transparent 50%),
+            var(--bg);
+    }
+
+    button, input { font: inherit; }
+    button {
+        min-height: 40px;
+        padding: .45rem .82rem;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--ink);
+        background: var(--paper);
+        cursor: pointer;
+        transition: transform .18s, border-color .18s, box-shadow .18s;
+    }
+    button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        border-color: var(--accent);
+        box-shadow: 0 4px 12px #37232c16;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    main {
+        width: min(1060px, 100%);
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 21px;
+        background: var(--paper);
+        box-shadow: 0 26px 75px -26px #39222d55, 0 2px 6px #39222d12;
+    }
+
+    header, .tools, .langs, .actions, .stepper, footer, .utility {
+        display: flex;
+        align-items: center;
+    }
+    header {
+        justify-content: space-between;
+        gap: .4rem .8rem;
+        flex-wrap: wrap;
+        padding: .65rem clamp(12px, 3vw, 30px);
+        border-bottom: 1px solid var(--line);
+    }
+    .brand, .eyebrow, figcaption {
+        font-size: .71rem;
+        font-weight: 750;
+        text-transform: uppercase;
+        letter-spacing: .14em;
+    }
+    .brand { color: var(--accent); }
+    .tools, .actions, .utility { gap: .45rem; flex-wrap: wrap; }
+    .langs { color: var(--muted); font-size: .84rem; gap: 1px; }
+    .langs button { padding: .35rem .55rem; border-color: transparent; }
+    .langs button[aria-pressed="true"], .primary {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: var(--accent);
+    }
+    .icon { width: 40px; padding: 0; }
+    .spread {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+
+    figure {
+        margin: 0;
+        min-width: 0;
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        border-radius: 0 0 0 20px;
+        background:
+            radial-gradient(ellipse at 67% 20%, #ffc48a33, transparent 38%),
+            linear-gradient(155deg, var(--room-a), var(--room-b) 54%, var(--room-c));
+    }
+    figure::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 9% 30%, #ffe2b077 0 2px, transparent 8px),
+            radial-gradient(circle at 15% 35%, #ffcc9277 0 3px, transparent 12px),
+            radial-gradient(circle at 84% 21%, #ffe5b777 0 2px, transparent 10px),
+            radial-gradient(circle at 91% 36%, #ffd38f66 0 5px, transparent 16px);
+        filter: blur(2px);
+    }
+    figure svg { display: block; width: 100%; height: clamp(290px, 49vh, 410px); }
+    figcaption {
+        position: absolute;
+        inset: auto 12px 12px;
+        text-align: center;
+        color: #fff4df;
+        text-shadow: 0 1px 5px #28181e;
+        font-size: .65rem;
+    }
+
+    .lamp { animation: breathe 3.7s ease-in-out var(--delay, 0s) infinite alternate; }
+    @keyframes breathe { from { opacity: .62; } to { opacity: 1; } }
+    .fire {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: flicker .72s ease-in-out var(--delay, 0s) infinite alternate;
+    }
+    @keyframes flicker {
+        0% { transform: rotate(-4deg) scale(.97, 1.02); }
+        55% { transform: rotate(2deg) scale(1.07, .94); }
+        100% { transform: rotate(4deg) scale(.94, 1.07); }
+    }
+    .halo { mix-blend-mode: screen; }
+    #reflection { opacity: .85; transition: opacity .8s; }
+    .out #reflection, .out .flame-wrap, .out .halo { opacity: 0; }
+    .smoke { opacity: 0; fill: none; stroke: #fff4eb; stroke-linecap: round; }
+    .blowing .flame-wrap {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: snuff .32s ease-in var(--lag) both;
+    }
+    .blowing .halo { animation: dim .32s ease-out var(--lag) both; }
+    .blowing .smoke {
+        transform-box: fill-box;
+        transform-origin: center bottom;
+        animation: smoke 1.4s ease-out calc(var(--lag) + .18s) both;
+    }
+    @keyframes snuff {
+        from { opacity: 1; transform: none; }
+        62% { opacity: .9; transform: skewX(-35deg) scale(1.4, .68); }
+        to { opacity: 0; transform: skewX(-55deg) scale(1.5, .1); }
+    }
+    @keyframes dim { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes smoke {
+        0% { opacity: 0; transform: scale(.45, .2); }
+        20% { opacity: .7; }
+        65% { opacity: .4; }
+        100% { opacity: 0; transform: translate(11px, -18px) scale(1.5, 1.15); }
+    }
+
+    article {
+        min-width: 0;
+        align-self: center;
+        display: grid;
+        gap: clamp(10px, 1.8vh, 18px);
+        padding: clamp(18px, 3.4vmin, 38px);
+    }
+    h1, p { margin: 0; }
+    .eyebrow { color: var(--accent); margin-bottom: .5rem; }
+    h1 {
+        font: 500 clamp(1.85rem, 3.2vw, 3rem)/1.04 Georgia, "Times New Roman", serif;
+        letter-spacing: -.04em;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; }
+    label, .field-label {
+        display: block;
+        margin-bottom: .3rem;
+        color: var(--muted);
+        font-size: .85rem;
+    }
+    input, .stepper {
+        height: 42px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: var(--paper);
+        color: var(--ink);
+    }
+    input { width: 100%; min-width: 0; padding: 0 .7rem; }
+    .stepper button { width: 33px; padding: 0; background: transparent; border-color: transparent; }
+    output { min-width: 3ch; text-align: center; font-variant-numeric: tabular-nums; }
+    .actions button { font-weight: 650; }
+    #message {
+        padding: .7rem .9rem;
+        border-inline-start: 3px solid var(--accent);
+        border-radius: 0 8px 8px 0;
+        background: var(--soft);
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+    #message.party {
+        background: linear-gradient(105deg, var(--soft), #e7ad6033, var(--soft));
+        background-size: 200% 100%;
+        animation: ribbon 1.4s ease-out;
+    }
+    @keyframes ribbon { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    footer { justify-content: space-between; flex-wrap: wrap; gap: .5rem; color: var(--muted); font-size: .85rem; }
+    footer button { min-height: 34px; font-size: inherit; padding: .3rem .58rem; }
+    #shareBox label { margin-top: .25rem; }
+    #shareUrl { font-size: .86rem; }
+    .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    #effects {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 3;
+    }
+
+    @media (min-width: 701px) and (max-height: 620px) {
+        body { padding: 8px; }
+        header { padding-block: 4px; }
+        article { padding: 14px 20px; gap: 8px; }
+        h1 { font-size: 1.85rem; }
+        figure svg { height: clamp(175px, 48vh, 275px); }
+    }
+    @media (max-width: 700px) {
+        main { max-width: 490px; }
+        .spread { grid-template-columns: 1fr; }
+        figure { border-radius: 0; }
+        figure svg { height: clamp(195px, 31vh, 260px); }
+        figcaption { bottom: 5px; font-size: .58rem; }
+    }
+    @media (max-width: 385px) {
+        .brand { width: 100%; }
+        article { padding: 15px; }
+        header { padding-block: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation: none !important; transition: none !important; }
+        #effects { display: none; }
+    }
+</style>
+</head>
+
+<body>
+<main>
+    <header>
+        <span class="brand">✦ <span data-text="card">Geburtstagskarte</span></span>
+        <div class="tools">
+            <div class="langs" id="langs" role="group" aria-label="Sprache">
+                <button data-lang="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+                <span aria-hidden="true">|</span>
+                <button data-lang="uk" lang="uk" aria-label="Українська" aria-pressed="false">UK</button>
+                <span aria-hidden="true">|</span>
+                <button data-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+            </div>
+            <button id="theme" class="icon" aria-label="Dunkles Design" aria-pressed="false">☾</button>
+            <button id="sound" class="icon" aria-label="Klänge" aria-pressed="false">🔇</button>
+        </div>
+    </header>
+
+    <div class="spread">
+        <figure id="scene">
+            <svg viewBox="0 0 500 370" role="img" aria-labelledby="cakeTitle">
+                <title id="cakeTitle">Schokoladentorte mit Kirschen und brennenden Kerzen</title>
+                <defs>
+                    <linearGradient id="sponge">
+                        <stop stop-color="#42251d"/><stop offset=".13" stop-color="#825038"/>
+                        <stop offset=".35" stop-color="#a76e48"/><stop offset=".69" stop-color="#885338"/>
+                        <stop offset="1" stop-color="#46291f"/>
+                    </linearGradient>
+                    <linearGradient id="cream">
+                        <stop stop-color="#aa8070"/><stop offset=".21" stop-color="#ffe7cd"/>
+                        <stop offset=".58" stop-color="#f8d7b9"/><stop offset="1" stop-color="#b58377"/>
+                    </linearGradient>
+                    <linearGradient id="jam">
+                        <stop stop-color="#571a30"/><stop offset=".32" stop-color="#a83d53"/>
+                        <stop offset="1" stop-color="#652035"/>
+                    </linearGradient>
+                    <radialGradient id="glaze" cx=".34" cy=".23" r=".85">
+                        <stop stop-color="#b17d65"/><stop offset=".24" stop-color="#95634f"/>
+                        <stop offset=".7" stop-color="#673c2d"/><stop offset="1" stop-color="#45271f"/>
+                    </radialGradient>
+                    <linearGradient id="drip" x2=".08" y2="1">
+                        <stop stop-color="#935f4b"/><stop offset=".4" stop-color="#694032"/>
+                        <stop offset=".84" stop-color="#47281f"/><stop offset="1" stop-color="#321d1b"/>
+                    </linearGradient>
+                    <radialGradient id="plate" cx=".42" cy=".3" r=".7">
+                        <stop offset=".54" stop-color="#bc9e90"/><stop offset=".78" stop-color="#ffedcf"/>
+                        <stop offset=".87" stop-color="#ebd8c3"/><stop offset=".94" stop-color="#ac9182"/>
+                        <stop offset="1" stop-color="#f9e5c8"/>
+                    </radialGradient>
+                    <radialGradient id="shadow">
+                        <stop stop-color="#2d1722" stop-opacity=".7"/>
+                        <stop offset="1" stop-color="#2d1722" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="light">
+                        <stop stop-color="#fff1be" stop-opacity=".84"/>
+                        <stop offset=".25" stop-color="#ffbe67" stop-opacity=".45"/>
+                        <stop offset="1" stop-color="#ff9953" stop-opacity="0"/>
+                    </radialGradient>
+                    <radialGradient id="cherrySkin" cx=".31" cy=".24" r=".83">
+                        <stop stop-color="#fa8290"/><stop offset=".19" stop-color="#e64757"/>
+                        <stop offset=".46" stop-color="#ba1c3b"/><stop offset=".8" stop-color="#79132e"/>
+                        <stop offset="1" stop-color="#420e23"/>
+                    </radialGradient>
+                    <linearGradient id="stem">
+                        <stop stop-color="#474527"/><stop offset=".55" stop-color="#8c8951"/>
+                        <stop offset="1" stop-color="#535b33"/>
+                    </linearGradient>
+                    <linearGradient id="wax">
+                        <stop stop-color="#aa7950"/><stop offset=".25" stop-color="#ffeac0"/>
+                        <stop offset=".52" stop-color="#fff5d5"/><stop offset="1" stop-color="#be8c69"/>
+                    </linearGradient>
+                    <linearGradient id="flameColor" x2=".22" y2="1">
+                        <stop stop-color="#ffad45"/><stop offset=".48" stop-color="#ffe49a"/>
+                        <stop offset=".82" stop-color="#fffbe0"/><stop offset="1" stop-color="#efa35a"/>
+                    </linearGradient>
+                    <pattern id="crumb" width="29" height="19" patternUnits="userSpaceOnUse">
+                        <g fill="#39251c" opacity=".44">
+                            <ellipse cx="4" cy="5" rx="2" ry=".9"/>
+                            <ellipse cx="16" cy="14" rx="1.5" ry=".8"/>
+                            <circle cx="23" cy="4" r="1.1"/>
+                        </g>
+                        <path d="M8 12l2-.7m9-4 1 .5m6 8 1-.4" stroke="#ecc08d" opacity=".5"/>
+                    </pattern>
+                    <path id="cakeBody" d="M89 181H411V271C411 315 89 315 89 271Z"/>
+
+                    <!-- Glossy cherries with a stem socket and curved natural highlight. -->
+                    <g id="cherry">
+                        <ellipse cx="2" cy="1" rx="14" ry="3.5" fill="#341923" opacity=".4"/>
+                        <path d="M0-21C-8-27-16-20-15-12C-14-4-8 2 0 2
+                                 C9 3 15-5 15-13C15-21 8-26 0-21Z" fill="url(#cherrySkin)"/>
+                        <path d="M-5-21q5 4 10-1" fill="none" stroke="#7d2135" stroke-width="1.4"/>
+                        <path d="M0-20C3-29 4-38 13-48" fill="none" stroke="url(#stem)"
+                              stroke-width="2.1" stroke-linecap="round"/>
+                        <path d="M-11-13q0-4 4-6" fill="none" stroke="#ffe1d8"
+                              stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round"/>
+                        <circle cx="-11" cy="-9" r="1" fill="#ffbeb9" opacity=".75"/>
+                    </g>
+                    <g id="leaf">
+                        <path d="M0 0Q5-14 25-12Q16 2 0 0" fill="#657c49"/>
+                        <path d="M1-1Q11-6 21-10" stroke="#a6ad75" fill="none"/>
+                    </g>
+                    <g id="bulb">
+                        <circle cy="3" r="15" fill="url(#light)"/>
+                        <rect x="-1.6" y="-3.5" width="3.2" height="3" fill="#533a41"/>
+                        <ellipse cy="2" rx="2.7" ry="3.8" fill="#ffe6a6"/>
+                    </g>
+                </defs>
+
+                <path d="M-12 6Q250 94 514 1" fill="none" stroke="#462f4099" stroke-width="1.5"/>
+                <g class="lamp">
+                    <use href="#bulb" x="36" y="20"/><use href="#bulb" x="176" y="47"/>
+                    <use href="#bulb" x="338" y="43"/>
+                </g>
+                <g class="lamp" style="--delay:-2s">
+                    <use href="#bulb" x="101" y="36"/><use href="#bulb" x="254" y="49"/>
+                    <use href="#bulb" x="424" y="27"/>
+                </g>
+
+                <ellipse cx="257" cy="309" rx="209" ry="32" fill="url(#shadow)"/>
+                <ellipse cx="250" cy="289" rx="196" ry="39" fill="#927970"/>
+                <ellipse cx="250" cy="285" rx="197" ry="39" fill="url(#plate)"/>
+                <ellipse cx="250" cy="285" rx="187" ry="33" fill="none" stroke="#b89960" stroke-width="1.2"/>
+                <ellipse cx="251" cy="286" rx="166" ry="25" fill="url(#shadow)"/>
+
+                <use href="#cakeBody" fill="url(#sponge)"/>
+                <use href="#cakeBody" fill="url(#crumb)"/>
+                <path d="M89 240c0 43 322 43 322 0v9c0 43-322 43-322 0z" fill="url(#cream)"/>
+                <path d="M89 249c0 43 322 43 322 0v4c0 43-322 43-322 0z" fill="url(#jam)"/>
+                <path d="M89 201c0 43 322 43 322 0v10c0 43-322 43-322 0z" fill="url(#cream)"/>
+                <path d="M89 210c0 43 322 43 322 0v3c0 43-322 43-322 0z" fill="url(#jam)"/>
+
+                <path d="M88 181c0-44 324-44 324 0v16
+                    q0 8-9 13q-5 3-6 15q-2 13-8 9q-4-2-4-13q0-7-6-4
+                    q-21 8-44 10q-6 1-6 11q0 13-7 12q-6 0-6-15q0-6-6-5
+                    q-38 6-72 3q-6 0-7 6q-2 9-7 7q-5-1-5-13
+                    q-27 0-47-4q-7-2-8 8q-2 13-8 11q-5-1-6-15q0-7-6-8
+                    q-22-5-34-12q-5-3-5 3q-1 8-5 7q-4-1-5-12q-7-5-7-12z"
+                      fill="url(#drip)"/>
+                <ellipse cx="250" cy="181" rx="162" ry="35" fill="url(#glaze)"/>
+                <path d="M101 177c14-15 68-25 118-27m-96 48c29 10 92 17 142 16"
+                      fill="none" stroke="#e8b89b" stroke-opacity=".53" stroke-linecap="round" stroke-width="2"/>
+                <ellipse id="reflection" cx="249" cy="182" rx="91" ry="21" fill="url(#light)"/>
+
+                <use href="#cherry" transform="translate(139 177) scale(.84)"/>
+                <use href="#cherry" transform="translate(158 181) rotate(-13) scale(.94)"/>
+                <use href="#leaf" transform="translate(150 137) rotate(-15) scale(.7)"/>
+                <use href="#cherry" transform="translate(345 177) rotate(12) scale(.88)"/>
+                <g id="candles"></g>
+                <use href="#cherry" transform="translate(316 201) rotate(18) scale(.94)"/>
+                <use href="#leaf" transform="translate(342 162) rotate(14) scale(.72)"/>
+                <g fill="#f3d195">
+                    <path d="m185 194 6-2-2 4z m99 6 5-2-1 4z m64-14 5-2-2 4z m-153-22 4-2-1 3z"/>
+                    <circle cx="207" cy="199" r="1.2"/><circle cx="304" cy="171" r="1.4"/>
+                </g>
+            </svg>
+            <figcaption data-text="caption">Schokolade · Kirschen · Kerzenlicht</figcaption>
+        </figure>
+
+        <article>
+            <div>
+                <p class="eyebrow" data-text="eyebrow">Für dich</p>
+                <h1 id="greeting">Alles Gute zum Geburtstag!</h1>
+            </div>
+
+            <div class="fields">
+                <div>
+                    <label for="name" data-text="name">Name</label>
+                    <input id="name" type="text" autocomplete="off" placeholder="Dein Name" dir="auto">
+                </div>
+                <div>
+                    <span class="field-label" id="ageLabel" data-text="age">Alter</span>
+                    <div class="stepper" role="group" aria-labelledby="ageLabel">
+                        <button id="minus" aria-label="Ein Jahr weniger">−</button>
+                        <output id="age" aria-labelledby="ageLabel">1</output>
+                        <button id="plus" aria-label="Ein Jahr mehr">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="primary" id="blow" data-text="blow">Kerzen auspusten</button>
+                <button id="celebrate" data-text="party">Feiern ✦</button>
+            </div>
+
+            <p id="message" role="status">Wünsch dir etwas und puste die Kerzen aus!</p>
+
+            <footer>
+                <span id="counter">Wünsche: 0</span>
+                <div class="utility">
+                    <button id="share" data-text="share">Link kopieren</button>
+                    <button id="reset" data-text="reset">Zurücksetzen</button>
+                </div>
+            </footer>
+
+            <div id="shareBox" hidden>
+                <label for="shareUrl" data-text="manual">Diesen Link zum Kopieren auswählen:</label>
+                <input id="shareUrl" type="url" readonly dir="ltr">
+            </div>
+            <span id="shareStatus" class="sr-only" role="status"></span>
+        </article>
+    </div>
+</main>
+<canvas id="effects" aria-hidden="true"></canvas>
+
+<script>
+(() => {
+    "use strict";
+
+    const strings = {
+        de: {
+            card: "Geburtstagskarte", caption: "Schokolade · Kirschen · Kerzenlicht",
+            eyebrow: "Für dich", name: "Name", placeholder: "Dein Name", age: "Alter",
+            blow: "Kerzen auspusten", party: "Feiern ✦", reset: "Zurücksetzen", wishes: "Wünsche",
+            share: "Link kopieren", copied: "Link kopiert ✓",
+            manual: "Diesen Link zum Kopieren auswählen:",
+            ready: "Wünsch dir etwas und puste die Kerzen aus!",
+            wished: "Die Kerzen sind aus. Dein Wunsch ist unterwegs! ✨",
+            greeting: n => `Alles Gute zum Geburtstag${n ? ", " + n : ""}!`,
+            cheers: a => `Alles Liebe zum ${a}. Geburtstag! Möge dein Wunsch in Erfüllung gehen. ✦`,
+            language: "Sprache", theme: "Dunkles Design", sound: "Klänge",
+            minus: "Ein Jahr weniger", plus: "Ein Jahr mehr",
+            lit: "Schokoladentorte mit Kirschen und brennenden Kerzen",
+            out: "Schokoladentorte mit Kirschen und ausgepusteten Kerzen",
+            description: "Eine persönliche Geburtstagskarte mit Schokoladentorte, Kirschen und Kerzenlicht."
+        },
+        uk: {
+            card: "Листівка до дня народження", caption: "Шоколад · Вишні · Світло свічок",
+            eyebrow: "Для тебе", name: "Ім’я", placeholder: "Твоє ім’я", age: "Вік",
+            blow: "Задути свічки", party: "Святкувати ✦", reset: "Скинути", wishes: "Загадано бажань",
+            share: "Копіювати посилання", copied: "Посилання скопійовано ✓",
+            manual: "Виділи це посилання, щоб скопіювати його:",
+            ready: "Загадай бажання й задуй свічки!",
+            wished: "Свічки згасли. Твоє бажання полетіло до зірок! ✨",
+            greeting: n => n ? `${n} — з днем народження!` : "З днем народження!",
+            cheers: a => `Сьогодні тобі ${a}! Нехай здійсниться твоє найзаповітніше бажання. ✦`,
+            language: "Мова", theme: "Темна тема", sound: "Звуки",
+            minus: "На рік менше", plus: "На рік більше",
+            lit: "Шоколадний торт із вишнями й запаленими свічками",
+            out: "Шоколадний торт із вишнями й погашеними свічками",
+            description: "Персональна листівка до дня народження з шоколадним тортом, вишнями й свічками."
+        },
+        en: {
+            card: "Birthday card", caption: "Chocolate · Cherries · Candlelight",
+            eyebrow: "Just for you", name: "Name", placeholder: "Your name", age: "Age",
+            blow: "Blow out candles", party: "Celebrate ✦", reset: "Reset", wishes: "Wishes made",
+            share: "Copy link", copied: "Link copied ✓", manual: "Select this link to copy it:",
+            ready: "Make a wish and blow out the candles!",
+            wished: "The candles are out. Your wish is on its way! ✨",
+            greeting: n => `Happy birthday${n ? ", " + n : ""}!`,
+            cheers: a => `You're ${a} today! May the wish you made come true. ✦`,
+            language: "Language", theme: "Dark theme", sound: "Sound effects",
+            minus: "One year younger", plus: "One year older",
+            lit: "Chocolate cake with cherries and lit candles",
+            out: "Chocolate cake with cherries and extinguished candles",
+            description: "A personal birthday card with chocolate cake, cherries and candlelight."
+        }
+    };
+
+    const $ = id => document.getElementById(id);
+    const storageKey = "birthdayCardState";
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    const segmenter = typeof Intl.Segmenter === "function"
+        ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+    function limitName(raw) {
+        // Count visible characters, not UTF-16 units, where the browser supports it.
+        const text = String(raw).replace(/[\u0000-\u001f\u007f]/g, "");
+        if (!segmenter) return Array.from(text).slice(0, 20).join("");
+        let result = "", count = 0;
+        for (const { segment } of segmenter.segment(text)) {
+            if (count++ === 20) break;
+            result += segment;
+        }
+        return result;
+    }
+
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; }
+    catch { saved = {}; }
+
+    const state = {
+        lang: ["de", "uk", "en"].includes(saved.lang) ? saved.lang : "de",
+        name: typeof saved.name === "string" ? limitName(saved.name) : "",
+        age: Number.isInteger(saved.age) && saved.age >= 1 && saved.age <= 150 ? saved.age : 1,
+        wishesCount: Number.isSafeInteger(saved.wishesCount) ? Math.max(0, saved.wishesCount) : 0,
+        candlesBlown: saved.candlesBlown === true,
+        darkTheme: saved.darkTheme === true,
+        musicEnabled: saved.musicEnabled === true
+    };
+
+    // Each valid URL parameter overrides just its own saved field.
+    // A different recipient or age starts with fresh candles and a fresh wish counter.
+    const incoming = new URL(location.href).searchParams;
+    const initialName = state.name, initialAge = state.age;
+    if (incoming.has("name")) state.name = limitName(incoming.get("name").trim());
+    const ageParam = incoming.get("age")?.trim() || "";
+    if (/^\d{1,3}$/.test(ageParam)) {
+        const age = Number(ageParam);
+        if (age >= 1 && age <= 150) state.age = age;
+    }
+    if (state.name !== initialName || state.age !== initialAge) {
+        state.candlesBlown = false;
+        state.wishesCount = 0;
+    }
+
+    const t = () => strings[state.lang];
+    function save() {
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+    }
+    save();
+
+    function personalizedUrl() {
+        const url = new URL(location.href);
+        url.searchParams.set("name", state.name.trim());
+        url.searchParams.set("age", String(state.age));
+        return url;
+    }
+
+    // Keep edits to an already-personalized URL on reload. A plain URL stays plain.
+    function syncAddress(reset = false) {
+        const url = new URL(location.href);
+        if (!url.searchParams.has("name") && !url.searchParams.has("age")) return;
+        if (reset) {
+            url.searchParams.delete("name");
+            url.searchParams.delete("age");
+        }
+        try { history.replaceState(history.state, "", reset ? url : personalizedUrl()); } catch {}
+    }
+
+    let phase = state.candlesBlown ? "wished" : "ready";
+    let partyTimer, smokeTimer, copyTimer, audio;
+    let copyVersion = 0;
+
+    function clearShare() {
+        copyVersion++;
+        clearTimeout(copyTimer);
+        $("shareBox").hidden = true;
+        $("shareStatus").textContent = "";
+        $("share").textContent = t().share;
+    }
+
+    $("share").onclick = async () => {
+        clearShare();
+        const version = copyVersion;
+        const link = personalizedUrl().href;
+        try {
+            if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+            await navigator.clipboard.writeText(link);
+            if (version !== copyVersion) return;
+            $("share").textContent = t().copied;
+            $("shareStatus").textContent = t().copied;
+            copyTimer = setTimeout(clearShare, 2200);
+        } catch {
+            if (version !== copyVersion) return;
+            $("shareBox").hidden = false;
+            $("shareUrl").value = link;
+            $("shareUrl").focus();
+            $("shareUrl").select();
+        }
+    };
+
+    function drawCandles() {
+        const count = Math.min(5, state.age);
+        const group = $("candles");
+        if (group.dataset.count === String(count)) return;
+        group.dataset.count = String(count);
+        const stripes = ["#b15c64", "#699388", "#ae8451", "#8d769b", "#c77f72"];
+        const parts = [];
+        for (let i = 0; i < count; i++) {
+            const x = 250 + (i - (count - 1) / 2) * 27;
+            const y = 178 + (i % 2) * 6;
+            parts.push(`<g transform="translate(${x} ${y})" style="--lag:${i * .075}s;--delay:${-i * .23}s">
+                <ellipse cx="2" cy="1" rx="9" ry="2.7" fill="#3e211b" opacity=".46"/>
+                <rect x="-5" y="-54" width="10" height="55" rx="3" fill="url(#wax)"/>
+                <path d="M-4-43l8-5m-8 17 8-5m-8 17 8-5m-8 17 8-5"
+                      stroke="${stripes[i]}" stroke-width="3" opacity=".8"/>
+                <ellipse cy="-53" rx="4.5" ry="1.7" fill="#ffe2a8"/>
+                <path d="M0-53q-2-4-1-7" fill="none" stroke="#46312e" stroke-width="2"/>
+                <circle class="halo" cy="-68" r="26" fill="url(#light)"/>
+                <g class="flame-wrap"><g class="fire">
+                    <path d="M-1-57c-9-3-6-11 2-24-1 9 7 14 4 20q-2 5-6 4" fill="url(#flameColor)"/>
+                    <path d="M0-58q-5-5 1-14 4 10-1 14" fill="#fffbe3"/>
+                </g></g>
+                <path class="smoke" d="M0-59c-9-9 9-12 4-22s-8-11-2-21" stroke-width="2"/>
+            </g>`);
+        }
+        // Only numeric layout values and internal palette entries enter this markup.
+        group.innerHTML = parts.join("");
+    }
+
+    function label(id, text) {
+        $(id).setAttribute("aria-label", text);
+        $(id).title = text;
+    }
+
+    function renderGreeting() {
+        // Names from links and inputs are always rendered as plain text.
+        $("greeting").textContent = t().greeting(state.name.trim());
+    }
+
+    function render() {
+        const s = t();
+        document.documentElement.lang = state.lang;
+        document.documentElement.classList.toggle("dark", state.darkTheme);
+        document.title = s.card;
+        document.querySelector('meta[name="description"]').content = s.description;
+        document.querySelectorAll("[data-text]").forEach(el => el.textContent = s[el.dataset.text]);
+        document.querySelectorAll("[data-lang]").forEach(el =>
+            el.setAttribute("aria-pressed", String(el.dataset.lang === state.lang)));
+        $("langs").setAttribute("aria-label", s.language);
+        $("name").placeholder = s.placeholder;
+        if ($("name").value !== state.name) $("name").value = state.name;
+        renderGreeting();
+        $("age").value = state.age;
+        $("minus").disabled = state.age <= 1;
+        $("plus").disabled = state.age >= 150;
+        $("blow").disabled = state.candlesBlown;
+        $("scene").classList.toggle("out", state.candlesBlown);
+        $("cakeTitle").textContent = state.candlesBlown ? s.out : s.lit;
+        $("counter").textContent = `${s.wishes}: ${state.wishesCount}`;
+        $("message").classList.toggle("party", phase === "party");
+        $("message").textContent = phase === "party" ? s.cheers(state.age) : s[phase];
+        $("theme").textContent = state.darkTheme ? "☀" : "☾";
+        $("theme").setAttribute("aria-pressed", String(state.darkTheme));
+        $("sound").textContent = state.musicEnabled && Audio ? "🔊" : "🔇";
+        $("sound").disabled = !Audio;
+        $("sound").setAttribute("aria-pressed", String(Boolean(Audio && state.musicEnabled)));
+        for (const id of ["minus", "plus", "theme", "sound"]) label(id, s[id]);
+        drawCandles();
+    }
+
+    async function play(notes) {
+        if (!Audio || !state.musicEnabled) return;
+        try {
+            audio ||= new Audio();
+            if (audio.state === "suspended") await audio.resume();
+            if (!state.musicEnabled) return;
+            const start = audio.currentTime;
+            notes.forEach((hz, i) => {
+                const at = start + i * .13;
+                const osc = audio.createOscillator();
+                const gain = audio.createGain();
+                osc.type = "sine";
+                osc.frequency.value = hz;
+                gain.gain.setValueAtTime(.001, at);
+                gain.gain.exponentialRampToValueAtTime(.075, at + .012);
+                gain.gain.exponentialRampToValueAtTime(.001, at + .42);
+                osc.connect(gain).connect(audio.destination);
+                osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+                osc.start(at);
+                osc.stop(at + .43);
+            });
+        } catch { /* Sound is optional. */ }
+    }
+
+    // Stars rise from a wick, burst into colored trails, then release falling foil.
+    const effects = (() => {
+        const canvas = $("effects");
+        const ctx = canvas.getContext("2d");
+        const palette = ["#ffca70", "#f48c9b", "#94dcca", "#c9a1e2", "#ffdc91", "#eaa079"];
+        const rand = (a, b) => a + Math.random() * (b - a);
+        let particles = [], shells = [], frame = 0, last = 0, w = 0, h = 0, colorIndex = 0;
+
+        function stop() {
+            cancelAnimationFrame(frame);
+            frame = 0;
+            particles.length = shells.length = 0;
+            if (ctx) ctx.clearRect(0, 0, w, h);
+        }
+
+        function resize() {
+            const rect = canvas.getBoundingClientRect();
+            w = rect.width;
+            h = rect.height;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function add(x, y, vx, vy, life, color, kind, r) {
+            if (particles.length >= 520) return;
+            particles.push({ x, y, vx, vy, life, max: life, color, kind, r,
+                angle: rand(0, Math.PI * 2), spin: rand(-5, 5) });
+        }
+
+        function burst(s) {
+            const count = s.wish ? 34 : 58;
+            const scale = Math.min(1, w / 650 + .35);
+            for (let i = 0; i < count; i++) {
+                const a = (i + Math.random() * .5) * Math.PI * 2 / count;
+                const speed = rand(45, s.wish ? 125 : 210) * scale;
+                add(s.tx, s.ty, Math.cos(a) * speed, Math.sin(a) * speed,
+                    rand(.65, 1.45), i % 4 ? s.color : "#ffe6a5", "spark", rand(1, 2));
+            }
+            if (!s.wish) {
+                for (let i = 0; i < 22; i++)
+                    add(s.tx, s.ty, rand(-125, 125), rand(-100, 30), rand(1.6, 3),
+                        palette[i % palette.length], "foil", rand(3, 5));
+            }
+        }
+
+        function star(x, y, r) {
+            ctx.fillStyle = "#fff2bc";
+            ctx.beginPath();
+            ctx.moveTo(x, y - r);
+            ctx.quadraticCurveTo(x + 1, y - 1, x + r, y);
+            ctx.quadraticCurveTo(x + 1, y + 1, x, y + r);
+            ctx.quadraticCurveTo(x - 1, y + 1, x - r, y);
+            ctx.quadraticCurveTo(x - 1, y - 1, x, y - r);
+            ctx.fill();
+        }
+
+        function tick(now) {
+            const dt = Math.min(.035, Math.max(.001, (now - last) / 1000));
+            last = now;
+            ctx.clearRect(0, 0, w, h);
+
+            for (let i = shells.length - 1; i >= 0; i--) {
+                const s = shells[i];
+                s.age += dt;
+                if (s.age < 0) continue;
+                const p = Math.min(1, s.age / s.duration);
+                if (p === 1) { burst(s); shells.splice(i, 1); continue; }
+                const x = s.x + (s.tx - s.x) * p + Math.sin(p * Math.PI) * s.curve;
+                const y = s.y + (s.ty - s.y) * (1 - (1 - p) ** 2);
+                add(x, y, rand(-14, 14), rand(4, 24), .42, s.color, "dust", 2);
+                ctx.globalAlpha = .2;
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(x, y, 9, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+                star(x, y, s.wish ? 8 : 6);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.life -= dt;
+                if (p.life <= 0) { particles.splice(i, 1); continue; }
+                const foil = p.kind === "foil";
+                const ox = p.x, oy = p.y;
+                p.angle += p.spin * dt;
+                p.vx *= Math.exp(-dt * (foil ? 1.35 : .85));
+                p.vy += (foil ? 80 : 55) * dt;
+                p.x += (p.vx + (foil ? Math.sin(p.angle * 2) * 21 : 0)) * dt;
+                p.y += p.vy * dt;
+                ctx.globalAlpha = Math.min(1, p.life / (p.max * .48));
+                ctx.fillStyle = p.color;
+                if (foil) {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.angle);
+                    ctx.fillRect(-p.r, -2, 2 * p.r, 1 + 4 * Math.abs(Math.cos(p.angle)));
+                    ctx.restore();
+                } else if (p.kind === "spark") {
+                    ctx.strokeStyle = p.color;
+                    ctx.lineWidth = p.r;
+                    ctx.beginPath();
+                    ctx.moveTo(ox - p.vx * .025, oy - p.vy * .025);
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r * p.life / p.max, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
+            if (shells.length || particles.length) frame = requestAnimationFrame(tick);
+            else stop();
+        }
+
+        function launch(wish) {
+            if (!ctx || motion.matches || document.hidden) return;
+            if (!frame) resize();
+            const box = $("candles").querySelector(".halo").getBoundingClientRect();
+            const x = box.left + box.width / 2, y = box.top + box.height / 2;
+            shells.length = 0;
+            (wish ? [.48] : [.18, .78, .5]).forEach((fraction, i) => {
+                shells.push({
+                    x, y, tx: wish ? Math.min(w * .9, x + w * .09) : w * fraction,
+                    ty: Math.max(18, Math.min(y - 45, h * [.17, .22, .09][i])),
+                    curve: (i % 2 ? 1 : -1) * Math.min(44, w * .06),
+                    age: -i * .25, duration: wish ? .82 : .72 + i * .08,
+                    color: wish ? "#ffcb70" : palette[(colorIndex + i * 2) % palette.length], wish
+                });
+            });
+            colorIndex = (colorIndex + 1) % palette.length;
+            if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+        }
+
+        window.addEventListener("resize", stop);
+        document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+        motion.addEventListener?.("change", stop);
+        return { wish: () => launch(true), party: () => launch(false), stop };
+    })();
+
+    function cancelSequence() {
+        clearTimeout(partyTimer);
+        clearTimeout(smokeTimer);
+        $("scene").classList.remove("blowing");
+        effects.stop();
+    }
+
+    function celebrate() {
+        clearTimeout(partyTimer);
+        phase = "party";
+        render();
+        effects.party();
+        play([523.25, 659.25, 783.99, 1046.5]);
+    }
+
+    function blow() {
+        if (state.candlesBlown) return;
+        state.candlesBlown = true;
+        state.wishesCount++;
+        phase = "wished";
+        if (!motion.matches) $("scene").classList.add("blowing");
+        save();
+        render();
+        effects.wish();
+        play([783.99, 1046.5]);
+        smokeTimer = setTimeout(() => $("scene").classList.remove("blowing"), 1950);
+        partyTimer = setTimeout(celebrate, 1750);
+    }
+
+    function changeAge(delta) {
+        const next = Math.min(150, Math.max(1, state.age + delta));
+        if (next === state.age) return;
+        cancelSequence();
+        clearShare();
+        state.age = next;
+        state.candlesBlown = false;
+        phase = "ready";
+        save();
+        syncAddress();
+        render();
+        play([delta > 0 ? 660 : 440]);
+    }
+
+    $("langs").addEventListener("click", e => {
+        const btn = e.target.closest("[data-lang]");
+        if (!btn) return;
+        clearShare();
+        state.lang = btn.dataset.lang;
+        save();
+        render();
+    });
+
+    function commitName() {
+        const input = $("name");
+        const name = limitName(input.value);
+        if (name !== input.value) input.value = name;
+        if (state.name === name) return;
+        clearShare();
+        state.name = name;
+        renderGreeting();
+        save();
+        syncAddress();
+    }
+    $("name").addEventListener("input", e => { if (!e.isComposing) commitName(); });
+    $("name").addEventListener("compositionend", commitName);
+    $("minus").onclick = () => changeAge(-1);
+    $("plus").onclick = () => changeAge(1);
+    $("blow").onclick = blow;
+    $("celebrate").onclick = celebrate;
+
+    $("theme").onclick = () => {
+        state.darkTheme = !state.darkTheme;
+        save();
+        render();
+    };
+    $("sound").onclick = () => {
+        state.musicEnabled = !state.musicEnabled;
+        if (!state.musicEnabled && audio) audio.suspend().catch(() => {});
+        save();
+        render();
+        if (state.musicEnabled) play([523.25, 783.99]);
+    };
+    $("reset").onclick = () => {
+        cancelSequence();
+        clearShare();
+        Object.assign(state, { name: "", age: 1, wishesCount: 0, candlesBlown: false });
+        phase = "ready";
+        save();
+        syncAddress(true);
+        render();
+        play([440]);
+    };
+
+    let touchY = null;
+    $("scene").addEventListener("touchstart", e => {
+        touchY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    }, { passive: true });
+    $("scene").addEventListener("touchcancel", () => { touchY = null; });
+    $("scene").addEventListener("touchend", e => {
+        if (touchY !== null && touchY - e.changedTouches[0].clientY > 100) blow();
+        touchY = null;
+    }, { passive: true });
+
+    document.addEventListener("keydown", e => {
+        if (e.repeat || e.ctrlKey || e.altKey || e.metaKey ||
+            e.target.closest("input, button, textarea, select, [contenteditable]")) return;
+        switch (e.key.toLowerCase()) {
+            case " ": case "b": e.preventDefault(); blow(); break;
+            case "c": celebrate(); break;
+            case "r": $("reset").click(); break;
+            case "arrowup": e.preventDefault(); changeAge(1); break;
+            case "arrowdown": e.preventDefault(); changeAge(-1); break;
+        }
+    });
+
+    render();
+})();
+</script>
+</body>
+</html>
