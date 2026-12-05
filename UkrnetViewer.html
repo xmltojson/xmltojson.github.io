@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <title>Ukr.net viewer</title>
+<meta name="description" content="Ukr.net viewer — парсер і візуалізатор новин ukr.net: стрічка новин за розділами, аналітика джерел, публікацій за годинами та ключових слів, збереження обраного. Українська та англійська мови, адаптивний дизайн.">
+<meta name="application-name" content="Ukr.net viewer">
+<meta property="og:title" content="Ukr.net viewer">
+<meta property="og:description" content="Парсер і візуалізатор новин ukr.net з аналітикою джерел і ключових слів.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230057b7'/%3E%3Cstop offset='.5' stop-color='%233b82f6'/%3E%3Cstop offset='1' stop-color='%23ffd500'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='45' font-family='Arial,Helvetica,sans-serif' font-size='38' font-weight='900' text-anchor='middle' fill='white'%3EU%3C/text%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#0b1020; --bg2:#121a33; --card:#161f3d; --card2:#1c2750; --line:#26335f;
@@ -444,7 +450,6 @@ function recordHealth(id, ok, ms){
   if(ok){ h.ok++; h.streak=0; h.ms = h.ms ? Math.round(h.ms*.6+ms*.4) : ms; }
   else { h.fail++; h.streak++; }
   h.last = Date.now();
-  // decay old stats
   if(h.ok+h.fail>40){ h.ok=Math.round(h.ok/2); h.fail=Math.round(h.fail/2); }
 }
 function score(id){
@@ -566,7 +571,7 @@ function toTime(v){
   }
   if(!ms) return null;
   const now = Date.now();
-  return (ms > now+864e5 || ms < now-60*864e5) ? null : ms;   // sanity window
+  return (ms > now+864e5 || ms < now-60*864e5) ? null : ms;
 }
 function extractTime(el, text){
   const te = el?.querySelector?.("time[datetime]");
@@ -627,7 +632,6 @@ function parseAny(raw){
   if(/^[\[{]/.test(s)){
     try{
       const j = JSON.parse(s);
-      // Jina Reader JSON: {code, data:{content, links}}
       if(j && j.data && typeof j.data==="object" && ("content" in j.data || "links" in j.data)){
         const c = String(j.data.content||"");
         const inner = /<[a-z][^>]*>/i.test(c.slice(0,3000)) ? parseHTML(c) : parseMarkdown(c);
@@ -753,7 +757,6 @@ function heuristic(doc){
     if(a.closest("nav,header,footer,menu,[role=navigation]")) return;
     cands.push(a);
   });
-  // group links by structural signature of their 3 ancestors -> news lists repeat the same structure
   const sig = el => { const p=[]; let e=el.parentElement;
     for(let k=0; k<3 && e && e.tagName!=="BODY"; k++){
       p.push(e.tagName.toLowerCase()+[...e.classList].filter(c=>!/\d/.test(c)).sort().map(c=>"."+c).join(""));
