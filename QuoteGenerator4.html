@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<!-- MIT License
+Copyright (c) 2025-2027 Yuliya Kolesnikova <0009-0000-6151-7415@orcid.org>
+-->
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Ein fotografisches Zitatejournal auf Deutsch, Ukrainisch und Englisch.">
+    <meta name="theme-color" content="#213c32">
+    <link rel="icon" type="image/x-icon" href="favicon.ico"/>
+    <title>Stillframe — Zitatgenerator</title>
+
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #20352c;
+            --muted: #54675d;
+            --paper: #fffdf7;
+            --line: #d6dace;
+            --accent: #28543f;
+            --wash: #e7eee2;
+            --ground: #f3f2ea;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            background: radial-gradient(ellipse at 12% 0%, var(--wash), transparent 65%), var(--ground);
+            font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+
+        button, select, textarea { font: inherit; }
+        button, select, a { -webkit-tap-highlight-color: transparent; }
+        button, select { cursor: pointer; }
+        :focus-visible { outline: 3px solid #b47820; outline-offset: 3px; }
+
+        .app {
+            width: min(1220px, calc(100% - 3rem));
+            margin-inline: auto;
+            padding-block: clamp(.75rem, 2.5vh, 1.6rem);
+            display: grid;
+            gap: clamp(.65rem, 1.8vh, 1.3rem);
+        }
+
+        .bar, .bar-actions, .brand, .languages, .heading, .scene-control,
+        .meta, .actions, .foot, .dialog-head, .share-links, .credit {
+            display: flex;
+            align-items: center;
+            gap: .65rem;
+        }
+
+        .bar, .heading, .meta, .foot, .dialog-head, .credit { justify-content: space-between; }
+        .bar { padding-bottom: .65rem; border-bottom: 1px solid var(--line); }
+        .brand {
+            font: 700 1.55rem/1 Georgia, serif;
+            letter-spacing: -.055em;
+        }
+        .brand svg { width: 32px; height: 32px; color: var(--accent); }
+        .bar-actions { flex-wrap: wrap; justify-content: flex-end; }
+        .languages {
+            gap: 0;
+            padding: 3px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: var(--paper);
+        }
+        .languages button {
+            min-height: 34px;
+            padding: .28rem .55rem;
+            border: 0;
+            border-radius: 6px;
+            font: 650 .8rem/1.2 system-ui, sans-serif;
+        }
+        .languages span { color: #98a398; font-size: .75rem; }
+        .languages button[aria-pressed="true"] { background: var(--accent); color: white; }
+
+        .eyebrow {
+            font: 650 .71rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+            letter-spacing: .11em;
+            text-transform: uppercase;
+        }
+        .heading { align-items: flex-end; flex-wrap: wrap; }
+        .heading .eyebrow { color: var(--accent); }
+        h1, h2, blockquote { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+        h1 { margin: .15rem 0 0; font-size: clamp(2rem, 4vw, 3.6rem); line-height: 1.06; letter-spacing: -.055em; }
+        .scene-control { color: var(--muted); font-size: .85rem; font-weight: 600; }
+        select { max-width: 100%; }
+
+        button, select, .share-links a {
+            min-height: 42px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: .55rem .88rem;
+            color: var(--ink);
+            background: var(--paper);
+            font-size: .88rem;
+            font-weight: 600;
+        }
+        button:not(:disabled):hover, select:hover, .share-links a:hover { border-color: var(--accent); }
+        button.primary, #save[aria-pressed="true"] { background: var(--accent); color: white; border-color: var(--accent); }
+        button:disabled { opacity: .55; cursor: not-allowed; }
+
+        .spread {
+            display: grid;
+            grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+            min-height: 0;
+            border: 1px solid var(--line);
+            border-radius: 17px;
+            background: var(--paper);
+            box-shadow: 0 18px 55px -32px #233c3299;
+        }
+
+        .plate {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            margin: 0;
+            border-radius: 16px 0 0 16px;
+            color: white;
+            background: linear-gradient(145deg, #8eaa99, var(--accent) 65%, #182d23);
+        }
+        .plate img, .plate::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .plate img { object-fit: cover; z-index: -2; }
+        .plate::after {
+            content: "";
+            z-index: -1;
+            background: linear-gradient(to bottom, #101d1822, transparent 32%, transparent 45%, #081913e8);
+        }
+        .plate-id {
+            position: absolute;
+            left: 1.15rem;
+            top: 1.1rem;
+            padding: .35rem .6rem;
+            border: 1px solid #ffffff66;
+            border-radius: 4px;
+            background: #14261dcc;
+        }
+        figcaption { position: absolute; inset: auto 1.4rem 1.2rem; }
+        .scene-name { display: block; margin: .2rem 0 .6rem; font: italic clamp(1.6rem, 3vw, 2.5rem)/1.1 Georgia, serif; }
+        .credit { flex-wrap: wrap; border-top: 1px solid #ffffff70; padding-top: .5rem; font-size: .75rem; }
+        .credit a { color: white; text-underline-offset: 3px; }
+
+        .page {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            gap: clamp(.75rem, 2vh, 1.4rem);
+            min-width: 0;
+            padding: clamp(1.25rem, 2.8vw, 2.6rem);
+        }
+        .meta { flex-wrap: wrap; color: var(--muted); }
+        .reading { align-self: center; min-width: 0; }
+        .category { display: inline-block; border-radius: 4px; padding: .25rem .6rem; background: var(--wash); color: var(--accent); }
+        blockquote {
+            margin: .8rem 0;
+            font-size: clamp(1.6rem, min(3vw, 5.1vh), 2.85rem);
+            line-height: 1.21;
+            letter-spacing: -.035em;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+        .author { margin: 0; color: var(--muted); font-weight: 600; }
+        .author::before { content: ""; display: inline-block; width: 1.55rem; height: 1px; margin: 0 .6rem .3em 0; background: currentColor; }
+        .actions { flex-wrap: wrap; gap: .45rem; border-top: 1px solid var(--line); padding-top: .85rem; }
+        .foot { flex-wrap: wrap; color: var(--muted); font-size: .82rem; }
+        .foot p { margin: 0; }
+        #status { color: var(--accent); }
+
+        /* Allocate only the remaining viewport height to the spread. The photo
+           has no intrinsic minimum height. Content may still grow at high zoom. */
+        @media (min-width: 841px) {
+            .app {
+                min-height: 100vh;
+                min-height: 100dvh;
+                grid-template-rows: auto auto minmax(min-content, 1fr) auto;
+            }
+        }
+
+        @media (min-width: 841px) and (max-height: 700px) {
+            .app { padding-block: .55rem; gap: .55rem; }
+            .bar { padding-bottom: .4rem; }
+            h1 { font-size: 2.1rem; }
+            .page { padding: 1rem 1.4rem; gap: .6rem; }
+            blockquote { font-size: clamp(1.4rem, 3.9vh, 1.95rem); margin: .5rem 0; }
+            .actions { padding-top: .55rem; }
+        }
+
+        @media (max-width: 840px) {
+            .app { width: min(660px, calc(100% - 1.5rem)); }
+            .spread { grid-template-columns: 1fr; }
+            .plate { height: clamp(175px, 36vw, 260px); border-radius: 16px 16px 0 0; }
+            .page { gap: 1.25rem; }
+            blockquote { font-size: clamp(1.55rem, 4.5vw, 2.15rem); }
+            .heading { align-items: center; }
+        }
+
+        @media (max-width: 480px) {
+            .bar { flex-wrap: wrap; gap: .5rem; }
+            .bar-actions { gap: .35rem; }
+            .brand { font-size: 1.25rem; gap: .35rem; }
+            .brand svg { width: 25px; height: 25px; }
+            .languages button { padding-inline: .35rem; }
+            #openSaved { padding-inline: .55rem; font-size: .78rem; }
+            .scene-control { flex-wrap: wrap; }
+            .actions button { flex: 1 1 42%; }
+            .foot { align-items: flex-start; }
+        }
+
+        dialog {
+            width: min(520px, calc(100% - 2rem));
+            max-height: 80vh;
+            max-height: 80dvh;
+            overflow: auto;
+            padding: 1.3rem;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            color: var(--ink);
+            background: var(--paper);
+            box-shadow: 0 20px 70px #15251d40;
+        }
+        dialog::backdrop { background: #14211bbd; }
+        dialog h2 { margin: 0; font-size: 1.6rem; }
+        dialog p { color: var(--muted); }
+        dialog ul { padding: 0; list-style: none; }
+        dialog li + li { margin-top: .45rem; }
+        dialog li button { width: 100%; text-align: left; }
+        dialog li small { display: block; margin-top: .25rem; color: var(--muted); }
+        textarea { width: 100%; min-height: 8rem; padding: .7rem; }
+        .share-links { flex-wrap: wrap; }
+        .share-links a { display: inline-flex; align-items: center; text-decoration: none; }
+
+        @media print {
+            body, .spread { background: white; }
+            .app, .spread, .page { display: block; min-height: auto; box-shadow: none; }
+            .bar, .heading, .plate, .actions, .foot, button, dialog { display: none !important; }
+            .reading { padding-block: 1rem; }
+        }
+    </style>
+</head>
+
+<body>
+<main class="app">
+    <header class="bar">
+        <div class="brand">
+            <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="30" height="30" rx="8" fill="currentColor"/>
+                <circle cx="21" cy="10" r="3" fill="#f7e8bb"/>
+                <path d="m4 24 8-12 6 9 4-5 6 8Z" fill="#eff3df"/>
+            </svg>
+            Stillframe
+        </div>
+
+        <div class="bar-actions">
+            <div class="languages" role="group" id="languageGroup" aria-label="Sprache">
+                <button type="button" data-lang="de" lang="de" aria-label="Deutsch" title="Deutsch" aria-pressed="true">DE</button>
+                <span aria-hidden="true">|</span>
+                <button type="button" data-lang="uk" lang="uk" aria-label="Українська" title="Українська" aria-pressed="false">UK</button>
+                <span aria-hidden="true">|</span>
+                <button type="button" data-lang="en" lang="en" aria-label="English" title="English" aria-pressed="false">EN</button>
+            </div>
+            <button type="button" id="openSaved" aria-haspopup="dialog">Favoriten (0)</button>
+        </div>
+    </header>
+
+    <div class="heading">
+        <div>
+            <span class="eyebrow" data-i18n="journal">Fotografisches Journal / Band 01</span>
+            <h1 data-i18n="title">Zitatgenerator</h1>
+        </div>
+        <label class="scene-control">
+            <span data-i18n="landscape">Landschaft</span>
+            <select id="scene">
+                <option value="0">Waldlicht</option>
+                <option value="1">Bergluft</option>
+                <option value="2">Offenes Meer</option>
+                <option value="3">Waldweg</option>
+                <option value="4">Alpengipfel</option>
+                <option value="5">Wüstensand</option>
+            </select>
+        </label>
+    </div>
+
+    <article class="spread" aria-labelledby="number">
+        <figure class="plate">
+            <img id="photo" alt="Hohe Bäume in einem grünen Wald" fetchpriority="high"
+                 src="https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&amp;fit=crop&amp;w=1400&amp;q=85">
+            <span class="plate-id eyebrow" id="plateId">Tafel 01 / 06</span>
+            <figcaption>
+                <span class="eyebrow" data-i18n="study">Landschaftsstudie</span>
+                <span class="scene-name" id="sceneName">Waldlicht</span>
+                <div class="credit">
+                    <span id="photoNote">Fotografie · Unsplash</span>
+                    <a id="photoLink" href="https://images.unsplash.com/photo-1448375240586-882707db888b"
+                       target="_blank" rel="noopener noreferrer" data-i18n="viewPhoto">Foto öffnen ↗</a>
+                </div>
+            </figcaption>
+        </figure>
+
+        <section class="page" aria-labelledby="number">
+            <div class="meta">
+                <span class="eyebrow" id="number">Zitat 01 / 50</span>
+                <button type="button" id="save" aria-pressed="false">♡ Merken</button>
+            </div>
+
+            <div class="reading" aria-live="polite" aria-atomic="true">
+                <span class="category eyebrow" id="category">Erfolg</span>
+                <blockquote id="text">„Großartige Arbeit kann man nur leisten, wenn man liebt, was man tut.“</blockquote>
+                <p class="author" id="author">Steve Jobs</p>
+            </div>
+
+            <div class="actions">
+                <button class="primary" type="button" id="next" data-i18n="next">Neues Zitat →</button>
+                <button type="button" id="listen">Anhören</button>
+                <button type="button" id="copy" data-i18n="copy">Kopieren</button>
+                <button type="button" id="share" aria-haspopup="dialog" data-i18n="share">Teilen</button>
+            </div>
+        </section>
+    </article>
+
+    <footer class="foot">
+        <p id="progress">In dieser Runde entdeckt: 1 / 50</p>
+        <p id="status" role="status" aria-atomic="true"></p>
+    </footer>
+
+    <noscript>Bitte JavaScript aktivieren. / Увімкніть JavaScript. / Please enable JavaScript.</noscript>
+</main>
+
+<dialog id="savedDialog" aria-labelledby="savedTitle">
+    <div class="dialog-head">
+        <h2 id="savedTitle" data-i18n="favorites">Favoriten</h2>
+        <form method="dialog"><button data-i18n="close">Schließen</button></form>
+    </div>
+    <p id="savedHint"></p>
+    <ul id="savedList"></ul>
+</dialog>
+
+<dialog id="copyDialog" aria-labelledby="copyTitle">
+    <div class="dialog-head">
+        <h2 id="copyTitle" data-i18n="copyTitle">Zitat kopieren</h2>
+        <form method="dialog"><button data-i18n="close">Schließen</button></form>
+    </div>
+    <p id="copyHint" data-i18n="copyHint">Automatisches Kopieren ist nicht verfügbar. Bitte den Text markieren und kopieren.</p>
+    <textarea id="manualCopy" aria-labelledby="copyTitle" aria-describedby="copyHint" readonly></textarea>
+</dialog>
+
+<dialog id="shareDialog" aria-labelledby="shareTitle">
+    <div class="dialog-head">
+        <h2 id="shareTitle" data-i18n="shareTitle">Zitat teilen</h2>
+        <form method="dialog"><button data-i18n="close">Schließen</button></form>
+    </div>
+    <p id="sharePreview"></p>
+    <div class="share-links">
+        <a id="xLink" target="_blank" rel="noopener noreferrer">X / Twitter</a>
+        <a id="waLink" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a id="fbLink" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a id="liLink" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+</dialog>
+
+<script>
+(() => {
+    "use strict";
+
+    const $ = id => document.getElementById(id);
+    const langs = ["de", "uk", "en"];
+    const locales = { de: "de-DE", uk: "uk-UA", en: "en-US" };
+    const pad = n => String(n).padStart(2, "0");
+
+    // Translation columns throughout this file: German, Ukrainian, English.
+    const labels = {
+        title: ["Zitatgenerator", "Генератор цитат", "Quote Generator"],
+        description: ["Ein fotografisches Zitatejournal auf Deutsch, Ukrainisch und Englisch.", "Фотожурнал цитат німецькою, українською та англійською.", "A photographic quote journal in German, Ukrainian, and English."],
+        journal: ["Fotografisches Journal / Band 01", "Фотожурнал / Том 01", "Photographic journal / Vol. 01"],
+        language: ["Sprache", "Мова", "Language"],
+        landscape: ["Landschaft", "Краєвид", "Landscape"],
+        plate: ["Tafel", "Світлина", "Plate"],
+        study: ["Landschaftsstudie", "Пейзажний етюд", "Landscape study"],
+        viewPhoto: ["Foto öffnen ↗", "Відкрити фото ↗", "View photograph ↗"],
+        photoReady: ["Fotografie · Unsplash", "Фотографія · Unsplash", "Photograph · Unsplash"],
+        photoWait: ["Foto wird geladen …", "Завантаження фото…", "Loading photograph…"],
+        photoError: ["Foto nicht verfügbar", "Фото недоступне", "Photograph unavailable"],
+        entry: ["Zitat", "Цитата", "Entry"],
+        favorites: ["Favoriten", "Обране", "Favorites"],
+        save: ["Merken", "До обраного", "Favorite"],
+        saved: ["Gemerkt", "В обраному", "Favorited"],
+        next: ["Neues Zitat →", "Нова цитата →", "New quote →"],
+        listen: ["Anhören", "Слухати", "Listen"],
+        stop: ["Stopp", "Зупинити", "Stop"],
+        copy: ["Kopieren", "Копіювати", "Copy"],
+        share: ["Teilen", "Поділитися", "Share"],
+        shareTitle: ["Zitat teilen", "Поділитися цитатою", "Share this quote"],
+        copyTitle: ["Zitat kopieren", "Скопіювати цитату", "Copy this quote"],
+        copyHint: ["Automatisches Kopieren ist nicht verfügbar. Bitte den Text markieren und kopieren.", "Автоматичне копіювання недоступне. Виділіть і скопіюйте текст.", "Automatic copying is unavailable. Select and copy the text below."],
+        copied: ["Zitat kopiert.", "Цитату скопійовано.", "Quote copied."],
+        close: ["Schließen", "Закрити", "Close"],
+        progress: ["In dieser Runde entdeckt", "Переглянуто за це коло", "Discovered this round"],
+        added: ["Zu den Favoriten hinzugefügt.", "Додано до обраного.", "Added to favorites."],
+        removed: ["Aus den Favoriten entfernt.", "Вилучено з обраного.", "Removed from favorites."],
+        temporary: ["Nur für diesen Besuch gespeichert.", "Збережено лише на час цього відвідування.", "Saved for this visit only."],
+        empty: ["Noch keine Favoriten. Mit „Merken“ legst du ein Zitat hier ab.", "Тут поки порожньо. Натисніть «До обраного», щоб зберегти цитату.", "No favorites yet. Select Favorite on a quote to keep it here."],
+        choose: ["Wähle ein Zitat, um es wieder zu lesen.", "Виберіть цитату, щоб прочитати її знову.", "Select a quote to read it again."],
+        audioError: ["Die Sprachausgabe ist nicht verfügbar.", "Озвучення недоступне.", "Read-aloud is unavailable."],
+        noVoice: ["Keine deutsche Stimme installiert.", "Український голос не встановлено.", "No English voice is installed."]
+    };
+
+    const scenes = [
+        ["1448375240586-882707db888b", "#28543f", "#e7eee2",
+            ["Waldlicht", "Лісове світло", "Forest light"],
+            ["Hohe Bäume in einem grünen Wald", "Високі дерева в зеленому лісі", "Tall trees in a green forest"]],
+        ["1464822759023-fed622ff2c3b", "#384f68", "#e6ecf0",
+            ["Bergluft", "Гірське повітря", "Mountain air"],
+            ["Ein schroffer Berggipfel", "Скеляста гірська вершина", "A rugged mountain summit"]],
+        ["1507525428034-b723cf961d3e", "#245a68", "#e1eeec",
+            ["Offenes Meer", "Відкрите море", "Open water"],
+            ["Sandstrand an blauem Wasser", "Піщаний берег біля блакитної води", "A sandy shore beside blue water"]],
+        ["1441974231531-c6227db76b6e", "#435b32", "#eaf0dc",
+            ["Waldweg", "Лісова стежка", "Woodland path"],
+            ["Sonnenlicht fällt durch die Bäume", "Сонячне світло пробивається крізь дерева", "Sunlight filtering through woodland trees"]],
+        ["1519681393784-d120267933ba", "#51486b", "#ece8f1",
+            ["Alpengipfel", "Альпійські вершини", "Alpine peaks"],
+            ["Ein schneebedeckter Berg unter freiem Himmel", "Засніжена гора під відкритим небом", "A snow-covered mountain beneath the sky"]],
+        ["1509316785289-025f5b846b35", "#79472c", "#f2e6d8",
+            ["Wüstensand", "Піски пустелі", "Desert sands"],
+            ["Vom Wind geformte Sanddünen", "Піщані дюни, сформовані вітром", "Wind-shaped desert sand dunes"]]
+    ];
+
+    const categories = {
+        Success: ["Erfolg", "Успіх"], Wisdom: ["Weisheit", "Мудрість"],
+        Hope: ["Hoffnung", "Надія"], Dreams: ["Träume", "Мрії"],
+        Courage: ["Mut", "Сміливість"], Motivation: ["Motivation", "Мотивація"],
+        Action: ["Handeln", "Дія"], Growth: ["Wachstum", "Зростання"],
+        Life: ["Leben", "Життя"], Mindset: ["Denkweise", "Мислення"],
+        Purpose: ["Sinn", "Сенс"], Self: ["Selbstsein", "Особистість"],
+        Persistence: ["Ausdauer", "Наполегливість"], Happiness: ["Glück", "Щастя"],
+        Resilience: ["Widerstandskraft", "Стійкість"], Beauty: ["Schönheit", "Краса"],
+        Kindness: ["Güte", "Доброта"], Love: ["Liebe", "Любов"],
+        Journey: ["Unterwegs", "Подорож"], Change: ["Wandel", "Зміни"],
+        Truth: ["Wahrheit", "Правда"], Friendship: ["Freundschaft", "Дружба"],
+        Education: ["Bildung", "Освіта"], Heart: ["Herz", "Серце"]
+    };
+
+    // Keep the original collection order and English text for saved favorites
+    // and links created by the earlier version.
+    // Row: author, category, German text, Ukrainian text, English text.
+    const quotes = [
+        ["Steve Jobs", "Success",
+            "Großartige Arbeit kann man nur leisten, wenn man liebt, was man tut.",
+            "Єдиний спосіб робити велику справу — любити те, що робиш.",
+            "The only way to do great work is to love what you do."],
+        ["Albert Einstein", "Wisdom",
+            "Mitten in der Schwierigkeit liegt die Gelegenheit.",
+            "Посеред труднощів криється можливість.",
+            "In the middle of difficulty lies opportunity."],
+        ["Aristotle", "Hope",
+            "Gerade in unseren dunkelsten Stunden müssen wir nach dem Licht Ausschau halten.",
+            "Саме в найтемніші миті треба зосередитися, щоб побачити світло.",
+            "It is during our darkest moments that we must focus to see the light."],
+        ["Eleanor Roosevelt", "Dreams",
+            "Die Zukunft gehört denen, die an die Schönheit ihrer Träume glauben.",
+            "Майбутнє належить тим, хто вірить у красу своїх мрій.",
+            "The future belongs to those who believe in the beauty of their dreams."],
+        ["Winston Churchill", "Courage",
+            "Erfolg ist nicht endgültig, Scheitern nicht das Ende. Was zählt, ist der Mut weiterzumachen.",
+            "Успіх не остаточний, а невдача не фатальна. Важить сміливість іти далі.",
+            "Success is not final, failure is not fatal: it is the courage to continue that counts."],
+        ["Theodore Roosevelt", "Motivation",
+            "Glaube daran, dass du es kannst, und du hast den halben Weg geschafft.",
+            "Повір, що зможеш, — і ти вже на півдорозі.",
+            "Believe you can and you're halfway there."],
+        ["Tony Robbins", "Action",
+            "Die einzige unmögliche Reise ist die, die du nie antrittst.",
+            "Єдина неможлива подорож — та, яку ти так і не розпочнеш.",
+            "The only impossible journey is the one you never begin."],
+        ["Zig Ziglar", "Growth",
+            "Was du durch das Erreichen deiner Ziele gewinnst, ist weniger wichtig als der Mensch, zu dem du dabei wirst.",
+            "Те, що ти отримуєш, досягаючи мети, менш важливе за те, ким ти при цьому стаєш.",
+            "What you get by achieving your goals is not as important as what you become by achieving your goals."],
+        ["John Lennon", "Life",
+            "Leben ist das, was geschieht, während du andere Pläne machst.",
+            "Життя — це те, що відбувається, поки ти будуєш інші плани.",
+            "Life is what happens when you're busy making other plans."],
+        ["Buddha", "Mindset",
+            "Der Geist ist alles. Was du denkst, das wirst du.",
+            "Розум — це все. Про що ти думаєш, тим і стаєш.",
+            "The mind is everything. What you think you become."],
+        ["Albert Einstein", "Purpose",
+            "Strebe nicht danach, erfolgreich zu sein, sondern danach, etwas Wertvolles beizutragen.",
+            "Прагни не стільки успіху, скільки того, щоб приносити користь.",
+            "Strive not to be a success, but rather to be of value."],
+        ["Chinese Proverb", "Action",
+            "Die beste Zeit, einen Baum zu pflanzen, war vor zwanzig Jahren. Die zweitbeste ist jetzt.",
+            "Найкращий час посадити дерево був двадцять років тому. Наступний найкращий час — зараз.",
+            "The best time to plant a tree was 20 years ago. The second best time is now."],
+        ["Steve Jobs", "Life",
+            "Deine Zeit ist begrenzt. Verschwende sie nicht damit, das Leben eines anderen zu leben.",
+            "Твій час обмежений. Не марнуй його, живучи чужим життям.",
+            "Your time is limited, don't waste it living someone else's life."],
+        ["Ralph Waldo Emerson", "Self",
+            "Du bist nur dazu bestimmt, der Mensch zu werden, der du sein willst.",
+            "Тобі судилося стати лише тією людиною, якою ти вирішиш бути.",
+            "The only person you are destined to become is the person you decide to be."],
+        ["George Addair", "Courage",
+            "Alles, was du dir je gewünscht hast, liegt jenseits der Angst.",
+            "Усе, чого ти коли-небудь прагнув, лежить по той бік страху.",
+            "Everything you've ever wanted is on the other side of fear."],
+        ["Sam Levenson", "Persistence",
+            "Schau nicht auf die Uhr. Mach es wie sie: Geh weiter.",
+            "Не дивися на годинник. Бери з нього приклад: іди далі.",
+            "Don't watch the clock; do what it does. Keep going."],
+        ["Dalai Lama", "Happiness",
+            "Glück ist nichts Fertiges. Es entsteht aus deinem eigenen Handeln.",
+            "Щастя не дається готовим. Воно народжується з твоїх учинків.",
+            "Happiness is not something ready made. It comes from your own actions."],
+        ["Nelson Mandela", "Resilience",
+            "Die größte Ehre im Leben liegt nicht darin, nie zu fallen, sondern jedes Mal wieder aufzustehen.",
+            "Найбільша слава в житті не в тому, щоб ніколи не падати, а в тому, щоб щоразу підводитись.",
+            "The greatest glory in living lies not in never falling, but in rising every time we fall."],
+        ["Wayne Gretzky", "Action",
+            "Von den Schüssen, die du nicht abgibst, trifft kein einziger.",
+            "Жоден кидок, якого ти не зробиш, не влучить у ціль.",
+            "You miss 100% of the shots you don't take."],
+        ["Henry Ford", "Mindset",
+            "Ob du glaubst, du kannst es, oder glaubst, du kannst es nicht: Du behältst recht.",
+            "Думаєш, що зможеш, чи думаєш, що ні, — в обох випадках маєш рацію.",
+            "Whether you think you can or you think you can't, you're right."],
+        ["Mark Twain", "Action",
+            "Das Geheimnis des Vorankommens liegt im Anfangen.",
+            "Секрет поступу в тому, щоб почати.",
+            "The secret of getting ahead is getting started."],
+        ["Thomas Edison", "Persistence",
+            "Ich bin nicht gescheitert. Ich habe nur 10.000 Wege gefunden, die nicht funktionieren.",
+            "Я не зазнав невдачі. Я лише знайшов десять тисяч способів, які не працюють.",
+            "I have not failed. I've just found 10,000 ways that won't work."],
+        ["Confucius", "Persistence",
+            "Es spielt keine Rolle, wie langsam du gehst, solange du nicht stehen bleibst.",
+            "Неважливо, як повільно ти йдеш, доки не зупиняєшся.",
+            "It does not matter how slowly you go as long as you do not stop."],
+        ["Confucius", "Beauty",
+            "Alles hat seine Schönheit, doch nicht jeder sieht sie.",
+            "Усе має свою красу, та не кожен її бачить.",
+            "Everything has beauty, but not everyone sees it."],
+        ["Walt Disney", "Action",
+            "Wer anfangen will, muss aufhören zu reden und anfangen zu handeln.",
+            "Щоб розпочати справу, перестань говорити й почни діяти.",
+            "The way to get started is to quit talking and begin doing."],
+        ["Booker T. Washington", "Kindness",
+            "Wenn du selbst aufsteigen willst, hilf jemand anderem hinauf.",
+            "Якщо хочеш піднятися сам, допоможи піднятися іншому.",
+            "If you want to lift yourself up, lift up someone else."],
+        ["Mother Teresa", "Love",
+            "Verbreite Liebe, wohin du auch gehst. Lass niemanden gehen, ohne dass er glücklicher ist als zuvor.",
+            "Неси любов усюди, куди йдеш. Нехай кожен, хто прийде до тебе, піде щасливішим.",
+            "Spread love everywhere you go. Let no one ever come to you without leaving happier."],
+        ["Franklin D. Roosevelt", "Resilience",
+            "Wenn du am Ende deines Seils angekommen bist, mach einen Knoten hinein und halte dich fest.",
+            "Коли дістанешся кінця мотузки, зав’яжи вузол і тримайся.",
+            "When you reach the end of your rope, tie a knot in it and hang on."],
+        ["Margaret Mead", "Self",
+            "Vergiss nie, dass du vollkommen einzigartig bist. Genau wie alle anderen.",
+            "Пам’ятай: ти цілком неповторний. Як і всі інші.",
+            "Always remember that you are absolutely unique. Just like everyone else."],
+        ["Lao Tzu", "Action",
+            "Eine Reise von tausend Meilen beginnt mit einem Schritt.",
+            "Подорож у тисячу миль починається з одного кроку.",
+            "The journey of a thousand miles begins with one step."],
+        ["Oscar Wilde", "Self",
+            "Sei du selbst. Alle anderen sind schon vergeben.",
+            "Будь собою. Усі інші ролі вже зайняті.",
+            "Be yourself; everyone else is already taken."],
+        ["Albert Einstein", "Wisdom",
+            "Zwei Dinge sind unendlich: das Universum und die menschliche Dummheit. Beim Universum bin ich mir nicht sicher.",
+            "Дві речі нескінченні: Всесвіт і людська дурість. Щодо Всесвіту я не певен.",
+            "Two things are infinite: the universe and human stupidity; and I'm not sure about the universe."],
+        ["Mahatma Gandhi", "Change",
+            "Sei selbst die Veränderung, die du dir für die Welt wünschst.",
+            "Стань тією зміною, яку хочеш побачити у світі.",
+            "Be the change that you wish to see in the world."],
+        ["Robert Frost", "Life",
+            "In drei Worten kann ich zusammenfassen, was ich über das Leben gelernt habe: Es geht weiter.",
+            "Усе, що я дізнався про життя, можна вмістити у три слова: воно йде далі.",
+            "In three words I can sum up everything I've learned about life: it goes on."],
+        ["Mark Twain", "Truth",
+            "Wer die Wahrheit sagt, muss sich nichts merken.",
+            "Коли говориш правду, не треба нічого запам’ятовувати.",
+            "If you tell the truth, you don't have to remember anything."],
+        ["Elbert Hubbard", "Friendship",
+            "Ein Freund ist jemand, der alles über dich weiß und dich trotzdem liebt.",
+            "Друг — це той, хто знає про тебе все й однаково тебе любить.",
+            "A friend is someone who knows all about you and still loves you."],
+        ["Oscar Wilde", "Life",
+            "Zu leben ist das Seltenste auf der Welt. Die meisten Menschen existieren nur.",
+            "Жити — найрідкісніша річ у світі. Більшість людей просто існує, от і все.",
+            "To live is the rarest thing in the world. Most people exist, that is all."],
+        ["Friedrich Nietzsche", "Life",
+            "Ohne Musik wäre das Leben ein Irrtum.",
+            "Без музики життя було б помилкою.",
+            "Without music, life would be a mistake."],
+        ["Stephen Chbosky", "Love",
+            "Wir nehmen die Liebe an, die wir zu verdienen glauben.",
+            "Ми приймаємо ту любов, на яку, як нам здається, заслуговуємо.",
+            "We accept the love we think we deserve."],
+        ["Martin Luther King Jr.", "Hope",
+            "Dunkelheit kann Dunkelheit nicht vertreiben. Das kann nur Licht.",
+            "Темрява не може розвіяти темряву. На це здатне лише світло.",
+            "Darkness cannot drive out darkness: only light can do that."],
+        ["J.R.R. Tolkien", "Journey",
+            "Nicht alle, die umherwandern, haben sich verirrt.",
+            "Не кожен, хто мандрує, заблукав.",
+            "Not all those who wander are lost."],
+        ["Socrates", "Wisdom",
+            "Die einzig wahre Weisheit liegt in der Erkenntnis, dass man nichts weiß.",
+            "Єдина справжня мудрість — знати, що нічого не знаєш.",
+            "The only true wisdom is in knowing you know nothing."],
+        ["Theodore Roosevelt", "Action",
+            "Tu, was du kannst, mit dem, was du hast, dort, wo du bist.",
+            "Роби, що можеш, із тим, що маєш, там, де ти є.",
+            "Do what you can, with what you have, where you are."],
+        ["Eleanor Roosevelt", "Self",
+            "Niemand kann dir ohne deine Zustimmung das Gefühl geben, minderwertig zu sein.",
+            "Без твоєї згоди ніхто не змусить тебе почуватися неповноцінним.",
+            "No one can make you feel inferior without your consent."],
+        ["Eleanor Roosevelt", "Wisdom",
+            "Große Geister sprechen über Ideen, durchschnittliche über Ereignisse und kleine über Menschen.",
+            "Великі уми обговорюють ідеї, пересічні — події, а дрібні — людей.",
+            "Great minds discuss ideas; average minds discuss events; small minds discuss people."],
+        ["John F. Kennedy", "Courage",
+            "Wer es wagt, kläglich zu scheitern, kann Großes erreichen.",
+            "Хто не боїться зазнати великої невдачі, той може досягти великого успіху.",
+            "Those who dare to fail miserably can achieve greatly."],
+        ["Nelson Mandela", "Education",
+            "Bildung ist die mächtigste Waffe, mit der man die Welt verändern kann.",
+            "Освіта — найпотужніша зброя, за допомогою якої можна змінити світ.",
+            "Education is the most powerful weapon which you can use to change the world."],
+        ["Helen Keller", "Heart",
+            "Die besten und schönsten Dinge der Welt kann man weder sehen noch berühren. Man muss sie mit dem Herzen fühlen.",
+            "Найкращого й найпрекраснішого у світі не можна ані побачити, ані торкнутися. Його треба відчути серцем.",
+            "The best and most beautiful things in the world cannot be seen or even touched — they must be felt with the heart."],
+        ["George Eliot", "Change",
+            "Es ist nie zu spät, der Mensch zu werden, der man hätte sein können.",
+            "Ніколи не пізно стати тим, ким ти міг би бути.",
+            "It is never too late to be what you might have been."],
+        ["Albert Einstein", "Success",
+            "Versuche nicht, ein erfolgreicher Mensch zu werden, sondern ein Mensch, der etwas Wertvolles beiträgt.",
+            "Прагни стати не просто успішною людиною, а людиною, яка приносить користь.",
+            "Try not to become a man of success. Rather become a man of value."]
+    ];
+
+    const ukAuthors = {
+        "Steve Jobs": "Стів Джобс", "Albert Einstein": "Альберт Ейнштейн",
+        "Aristotle": "Арістотель", "Eleanor Roosevelt": "Елеонора Рузвельт",
+        "Winston Churchill": "Вінстон Черчилль", "Theodore Roosevelt": "Теодор Рузвельт",
+        "Tony Robbins": "Тоні Роббінс", "Zig Ziglar": "Зіг Зіглар",
+        "John Lennon": "Джон Леннон", "Buddha": "Будда",
+        "Chinese Proverb": "Китайське прислів’я", "Ralph Waldo Emerson": "Ральф Волдо Емерсон",
+        "George Addair": "Джордж Аддер", "Sam Levenson": "Сем Левенсон",
+        "Dalai Lama": "Далай-лама", "Nelson Mandela": "Нельсон Мандела",
+        "Wayne Gretzky": "Вейн Грецкі", "Henry Ford": "Генрі Форд",
+        "Mark Twain": "Марк Твен", "Thomas Edison": "Томас Едісон",
+        "Confucius": "Конфуцій", "Walt Disney": "Волт Дісней",
+        "Booker T. Washington": "Букер Т. Вашингтон", "Mother Teresa": "Мати Тереза",
+        "Franklin D. Roosevelt": "Франклін Д. Рузвельт", "Margaret Mead": "Маргарет Мід",
+        "Lao Tzu": "Лао-цзи", "Oscar Wilde": "Оскар Вайлд",
+        "Mahatma Gandhi": "Махатма Ганді", "Robert Frost": "Роберт Фрост",
+        "Elbert Hubbard": "Елберт Габбард", "Friedrich Nietzsche": "Фрідріх Ніцше",
+        "Stephen Chbosky": "Стівен Чбоскі", "Martin Luther King Jr.": "Мартін Лютер Кінг-молодший",
+        "J.R.R. Tolkien": "Дж. Р. Р. Толкін", "Socrates": "Сократ",
+        "John F. Kennedy": "Джон Ф. Кеннеді", "Helen Keller": "Гелен Келлер",
+        "George Eliot": "Джордж Еліот"
+    };
+
+    const deAuthors = {
+        Aristotle: "Aristoteles", Socrates: "Sokrates", Confucius: "Konfuzius",
+        "Lao Tzu": "Laozi", "Chinese Proverb": "Chinesisches Sprichwort",
+        "Mother Teresa": "Mutter Teresa"
+    };
+
+    function read(key, fallback) {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+        catch { return fallback; }
+    }
+
+    function write(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+        catch { return false; }
+    }
+
+    function readArray(key) {
+        const value = read(key, []);
+        return Array.isArray(value) ? value : [];
+    }
+
+    const validQuote = n => Number.isInteger(n) && n >= 0 && n < quotes.length;
+    const params = new URLSearchParams(location.search);
+    const sharedIndex = Number(params.get("quote")) - 1;
+    const preferredLanguage = read("stillframeLanguage", "de");
+    let lang = langs.includes(params.get("lang")) ? params.get("lang")
+        : langs.includes(preferredLanguage) ? preferredLanguage : "de";
+
+    let current = validQuote(sharedIndex) ? sharedIndex : read("quotesCurrentIndex", 0);
+    if (!validQuote(current)) current = 0;
+
+    let sceneIndex = Number(read("quoteTheme", 1)) - 1;
+    if (!Number.isInteger(sceneIndex) || !scenes[sceneIndex]) sceneIndex = 0;
+
+    const seen = new Set(readArray("quotesUsedIndices").filter(validQuote));
+    const favorites = new Set(readArray("quotesFavorites").map(item =>
+        quotes.findIndex(q => item?.text === q[4] && item?.author === q[0])
+    ).filter(validQuote));
+
+    let photoState = "photoWait";
+    let activeSpeech = null;
+    const synth = window.speechSynthesis;
+    const speechSupported = Boolean(synth && window.SpeechSynthesisUtterance);
+    const col = () => langs.indexOf(lang);
+    const t = key => labels[key][col()];
+    const quoteText = i => quotes[i][2 + col()];
+    const author = i => {
+        const name = quotes[i][0];
+        return (lang === "uk" ? ukAuthors[name] : lang === "de" ? deAuthors[name] : name) || name;
+    };
+    const quoted = i => {
+        const marks = { de: ["„", "“"], uk: ["«", "»"], en: ["“", "”"] }[lang];
+        return marks[0] + quoteText(i) + marks[1];
+    };
+    const formatted = () => `${quoted(current)} — ${author(current)}`;
+    const notify = message => { $("status").textContent = message; };
+
+    function syncSharedUrl() {
+        // A shared page remains refreshable after changing its language or quote.
+        if (!params.has("lang") && !params.has("quote")) return;
+        try {
+            const url = new URL(location.href);
+            url.searchParams.set("lang", lang);
+            url.searchParams.set("quote", current + 1);
+            history.replaceState(null, "", url);
+        } catch { /* Local-file previews may restrict URL changes. */ }
+    }
+
+    function renderFavoritesButton() {
+        const saved = favorites.has(current);
+        $("save").setAttribute("aria-pressed", String(saved));
+        $("save").textContent = `${saved ? "♥" : "♡"} ${t(saved ? "saved" : "save")}`;
+        $("openSaved").textContent = `${t("favorites")} (${favorites.size})`;
+    }
+
+    function renderQuote() {
+        const category = quotes[current][1];
+        $("category").textContent = lang === "en" ? category : categories[category][col()];
+        $("text").textContent = quoted(current);
+        $("author").textContent = author(current);
+        $("number").textContent = `${t("entry")} ${pad(current + 1)} / ${quotes.length}`;
+        $("progress").textContent = `${t("progress")}: ${seen.size} / ${quotes.length}`;
+        renderFavoritesButton();
+    }
+
+    function renderPhotoLabels() {
+        const scene = scenes[sceneIndex];
+        $("sceneName").textContent = scene[3][col()];
+        $("photo").alt = scene[4][col()];
+        $("plateId").textContent = `${t("plate")} ${pad(sceneIndex + 1)} / ${pad(scenes.length)}`;
+        $("photoNote").textContent = t(photoState);
+        $("photoLink").hidden = photoState !== "photoReady";
+    }
+
+    function setScene(index) {
+        sceneIndex = index;
+        const [id, accent, wash] = scenes[index];
+        const src = `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=1400&q=85`;
+        const photo = $("photo");
+
+        document.documentElement.style.setProperty("--accent", accent);
+        document.documentElement.style.setProperty("--wash", wash);
+        $("scene").value = String(index);
+        $("photoLink").href = src;
+        photoState = "photoWait";
+
+        function settle(ok) {
+            if (sceneIndex !== index) return;
+            photoState = ok ? "photoReady" : "photoError";
+            photo.hidden = !ok;
+            renderPhotoLabels();
+        }
+
+        photo.onload = () => settle(true);
+        photo.onerror = () => settle(false);
+        photo.hidden = true;
+        if (photo.src !== src) photo.src = src;
+        renderPhotoLabels();
+        if (photo.complete) settle(photo.naturalWidth > 0);
+        write("quoteTheme", index + 1);
+    }
+
+    function stopSpeech() {
+        if (activeSpeech) {
+            activeSpeech = null;
+            synth.cancel();
+        }
+        $("listen").textContent = t("listen");
+    }
+
+    function listen() {
+        if (!speechSupported) { notify(t("audioError")); return; }
+        if (activeSpeech) { stopSpeech(); return; }
+
+        try {
+            const voices = synth.getVoices();
+            const normalize = value => value.toLowerCase().replace(/_/g, "-");
+            const voice = voices.find(v => normalize(v.lang) === normalize(locales[lang]))
+                || voices.find(v => normalize(v.lang).split("-")[0] === lang);
+
+            if (voices.length && !voice) { notify(t("noVoice")); return; }
+
+            const line = new SpeechSynthesisUtterance(`${quoteText(current)} ${author(current)}.`);
+            line.lang = voice?.lang || locales[lang];
+            if (voice) line.voice = voice;
+            line.rate = .95;
+            activeSpeech = line;
+            $("listen").textContent = t("stop");
+            notify("");
+
+            line.onend = line.onerror = event => {
+                if (activeSpeech !== line) return;
+                activeSpeech = null;
+                $("listen").textContent = t("listen");
+                if (event.type === "error") notify(t("audioError"));
+            };
+            synth.speak(line);
+        } catch {
+            stopSpeech();
+            notify(t("audioError"));
+        }
+    }
+
+    function applyLanguage(next, persist = true) {
+        stopSpeech();
+        lang = next;
+        document.documentElement.lang = lang;
+        document.title = `Stillframe — ${t("title")}`;
+        document.querySelector('meta[name="description"]').content = t("description");
+        $("languageGroup").setAttribute("aria-label", t("language"));
+
+        document.querySelectorAll("[data-i18n]").forEach(el => {
+            el.textContent = t(el.dataset.i18n);
+        });
+        document.querySelectorAll("[data-lang]").forEach(button => {
+            button.setAttribute("aria-pressed", String(button.dataset.lang === lang));
+        });
+        Array.from($("scene").options).forEach((option, i) => {
+            option.textContent = scenes[i][3][col()];
+        });
+
+        $("listen").textContent = t("listen");
+        $("listen").disabled = !speechSupported;
+        $("listen").title = speechSupported ? t("listen") : t("audioError");
+        renderPhotoLabels();
+        renderQuote();
+        notify("");
+
+        if (persist) {
+            write("stillframeLanguage", lang);
+            syncSharedUrl();
+        }
+    }
+
+    function selectQuote(index) {
+        stopSpeech();
+        current = index;
+        seen.add(index);
+        write("quotesCurrentIndex", current);
+        write("quotesUsedIndices", [...seen]);
+        renderQuote();
+        syncSharedUrl();
+        notify("");
+    }
+
+    function nextQuote() {
+        if (seen.size >= quotes.length) seen.clear();
+        const available = quotes.map((_, i) => i).filter(i => i !== current && !seen.has(i));
+        selectQuote(available[Math.floor(Math.random() * available.length)]);
+    }
+
+    function toggleFavorite() {
+        if (favorites.has(current)) favorites.delete(current);
+        else favorites.add(current);
+
+        const persisted = write("quotesFavorites", [...favorites].map(i => ({
+            text: quotes[i][4], author: quotes[i][0], category: quotes[i][1]
+        })));
+        renderFavoritesButton();
+        notify(t(favorites.has(current) ? "added" : "removed") + (persisted ? "" : ` ${t("temporary")}`));
+    }
+
+    function openFavorites() {
+        const list = $("savedList");
+        list.replaceChildren();
+        $("savedHint").textContent = t(favorites.size ? "choose" : "empty");
+
+        for (const index of favorites) {
+            const li = document.createElement("li");
+            const button = document.createElement("button");
+            const byline = document.createElement("small");
+            button.type = "button";
+            button.textContent = quoted(index);
+            byline.textContent = author(index);
+            button.append(byline);
+            button.onclick = () => {
+                $("savedDialog").close();
+                selectQuote(index);
+            };
+            li.append(button);
+            list.append(li);
+        }
+        $("savedDialog").showModal();
+    }
+
+    async function copyQuote() {
+        const value = formatted();
+        try {
+            await navigator.clipboard.writeText(value);
+            notify(t("copied"));
+        } catch {
+            $("manualCopy").value = value;
+            $("copyDialog").showModal();
+            $("manualCopy").focus();
+            $("manualCopy").select();
+        }
+    }
+
+    function openShare() {
+        const value = formatted();
+        const text = encodeURIComponent(value);
+        $("sharePreview").textContent = value;
+        $("xLink").href = `https://twitter.com/intent/tweet?text=${text}`;
+        $("waLink").href = `https://wa.me/?text=${text}`;
+
+        const hosted = /^https?:$/.test(location.protocol);
+        $("fbLink").hidden = $("liLink").hidden = !hosted;
+        if (hosted) {
+            const url = new URL(location.pathname, location.origin);
+            url.searchParams.set("quote", current + 1);
+            url.searchParams.set("lang", lang);
+            const link = encodeURIComponent(url.href);
+            $("fbLink").href = `https://www.facebook.com/sharer/sharer.php?u=${link}`;
+            $("liLink").href = `https://www.linkedin.com/sharing/share-offsite/?url=${link}`;
+        }
+        $("shareDialog").showModal();
+    }
+
+    document.querySelectorAll("[data-lang]").forEach(button => {
+        button.onclick = () => applyLanguage(button.dataset.lang);
+    });
+    $("scene").onchange = event => setScene(Number(event.target.value));
+    $("next").onclick = nextQuote;
+    $("save").onclick = toggleFavorite;
+    $("openSaved").onclick = openFavorites;
+    $("listen").onclick = listen;
+    $("copy").onclick = copyQuote;
+    $("share").onclick = openShare;
+
+    document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey ||
+            event.altKey || event.shiftKey || document.querySelector("dialog[open]")) return;
+        if (event.key === "Escape") { stopSpeech(); return; }
+        if (event.target !== document.body || window.getSelection()?.toString()) return;
+        const action = { Space: nextQuote, KeyC: copyQuote, KeyF: toggleFavorite, KeyS: listen }[event.code];
+        if (action) { event.preventDefault(); action(); }
+    });
+
+    window.addEventListener("pagehide", stopSpeech);
+
+    seen.add(current);
+    write("quotesCurrentIndex", current);
+    write("quotesUsedIndices", [...seen]);
+    applyLanguage(lang, false);
+    setScene(sceneIndex);
+})();
+</script>
+</body>
+</html>
