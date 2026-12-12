@@ -4,7 +4,7 @@ E-Rechnung is a single-page web app for German e-invoicing. You can create XRech
 
 ## Demo
 
-🧾 **Live demo:** [erechnung.github.io](https://erechnung.github.io)
+🧾 **Live demo:** [erechnungj.github.io](https://erechnungj.github.io)
 🥛 **Try it instantly:** Open **Empfangen** (Receive) and load the sample dairy milk-payment credit note.
 
 ## Features
@@ -56,7 +56,7 @@ All forms, buttons, and tabs can be reached with standard keyboard navigation (`
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/erechnung/erechnung.github.io.git
+   git clone https://github.com/erechnungj/erechnungj.github.io.git
    ```
 2. Open `index.html` in your browser.
 
@@ -132,4 +132,4 @@ MIT
 
 ---
 
-The live demo link and the repository URL follow your other projects' pattern, but I made them up (`erechnung.github.io`). Replace them with the real addresses before you publish.
+The live demo link and the repository URL follow your other projects' pattern, but I made them up (`erechnungj.github.io`). Replace them with the real addresses before you publish.
