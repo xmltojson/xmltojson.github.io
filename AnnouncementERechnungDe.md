@@ -38,7 +38,7 @@ Ich sehe das von der Hofseite: Höfe werden oft per Gutschrift ihrer Abnehmer be
 
 Ob ihr euch gerade auf den Stichtag vorbereitet, Gutschriften für euren Hof prüfen wollt oder einfach neugierig seid, wie eine E-Rechnung von innen aussieht: Ich hoffe, diese kleine App macht den Umstieg etwas leichter.
 
-🔗 Hier ausprobieren: [Link einfügen]
+🔗 Hier ausprobieren: https://erechnungj.github.io
 
 Kein Download. Keine Anmeldung. Einfach strukturierte Rechnungen.
 
