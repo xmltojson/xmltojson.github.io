@@ -31,7 +31,13 @@ I'm excited to share my latest project — **Event Countdown**, a beautiful web 
 
 🎯 PERFECT FOR:
 
-• Birthdays, anniversaries and weddings • Holidays and family reunions • Product launches and release days • Trips, flights and long-awaited visits • Exam dates and deadlines • Conferences, concerts and premieres • Anyone who loves the feeling of watching a number fall to zero
+• Birthdays, anniversaries and weddings 
+• Holidays and family reunions
+• Product launches and release days
+• Trips, flights and long-awaited visits
+• Exam dates and deadlines
+• Conferences, concerts and premieres
+• Anyone who loves the feeling of watching a number fall to zero
 
 🔗 Try it here: eventcountdownj.base44.app
 
