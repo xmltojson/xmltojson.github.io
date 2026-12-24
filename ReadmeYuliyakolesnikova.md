@@ -4,7 +4,7 @@ Founder and author of ShvydkoPereklad
   
 Ingolstadt, Germany 
 | [yuliyakolesnikova@hotmail.com](mailto:yuliyakolesnikova@hotmail.com)  |  [linkedin.com/in/yuliya-kolesnikova](https://linkedin.com/in/yuliya-kolesnikova) | [github.com/YuliyaKolesnikova](https://github.com/YuliyaKolesnikova) |
-[www.xing.com/profile/Yuliya_Kolesikova](https://www.xing.com/profile/Yuliya_Kolesikova)
+[www.xing.com/profile/Yuliya_Kolesnikova](https://www.xing.com/profile/Yuliya_Kolesnikova)
   
 Professional Summary
  
@@ -95,7 +95,7 @@ Skills:
 
 • AI Prototyping (LangChain, LlamaIndex, Vercel AI SDK, Hugging Face)
 
-• Large Language Models (GPT-5, Claude Opus 4.5, Grok 4.1, Gemini 3 Pro, Poe, ComfyIU)
+• Large Language Models (GPT-5, Claude Opus 4.5, Grok 4.1, Gemini 3 Pro, Poe, ComfyUI)
 
 • Domains: Software Engineering, Machine Learning, Cloud & DevOps, Cybersecurity
 
