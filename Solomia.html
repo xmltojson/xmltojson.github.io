@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Соломія</title>
+<meta name="description" id="metaDesc" content="Соломія — віртуальна дівчина для живого спілкування українською та англійською: теплі розмови, жарти, історії та ігри просто в браузері.">
+<meta name="theme-color" content="#2b1b3d">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232b1b3d'/%3E%3Cpath d='M32 54C12 40 8 30 8 23a12 12 0 0 1 24-4 12 12 0 0 1 24 4c0 7-4 17-24 31Z' fill='%23ff5c8a'/%3E%3Ccircle cx='32' cy='30' r='6' fill='%23ffd34d'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{
+  --bg:#fff7f8;--panel:#ffffff;--text:#33232f;--muted:#7d6877;--line:#f0dfe5;
+  --her:#fbe9ee;--accent:#d6336c;--accent2:#a83fa0;
+  --sky1:#ffd9c7;--sky2:#f7a8b8;--sky3:#a987d6;
+}
+[data-theme=dark]{
+  --bg:#1c1424;--panel:#261b31;--text:#f6eaf2;--muted:#b7a1b5;--line:#3c2c49;--her:#38283f;
+}
+[data-time=morning]{--sky1:#fff0cf;--sky2:#ffc7b8;--sky3:#a9cdf2}
+[data-time=evening]{--sky1:#ffb38a;--sky2:#d8709a;--sky3:#5b4694}
+[data-time=night]{--sky1:#6b4c8f;--sky2:#3a2d69;--sky3:#171636}
+html,body{height:100%;overflow:hidden}
+body{font:16px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #7c9cff;outline-offset:2px}
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:38% minmax(0,1fr)}
+
+/* ---------- stage ---------- */
+.stage{position:relative;overflow:hidden;background:linear-gradient(to top,var(--sky1),var(--sky2) 45%,var(--sky3));transition:background 1s}
+.bokeh i{position:absolute;border-radius:50%;background:#fff;opacity:.16;filter:blur(3px);animation:drift 14s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(24px,-34px) scale(1.15)}}
+#girl{position:absolute;left:0;top:7%;width:100%;height:135%;filter:drop-shadow(0 8px 24px #2b103844)}
+.top{position:absolute;z-index:3;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+  padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 10px calc(12px + env(safe-area-inset-left))}
+.card{background:#24142fa8;color:#fff;backdrop-filter:blur(10px);border-radius:16px;padding:8px 13px}
+.card b{display:block;font-size:1.05rem;line-height:1.2}
+.status{font-size:.78rem;display:flex;align-items:center;gap:6px}
+.status::before{content:"";width:8px;height:8px;border-radius:50%;background:#5fe08f}
+.tools{display:flex;gap:6px}
+.tools button{min-width:44px;height:44px;border-radius:14px;background:#24142fa8;color:#fff;font-weight:600;backdrop-filter:blur(10px)}
+.tools button:hover{background:#24142fdd}
+.bond{position:absolute;z-index:3;left:calc(12px + env(safe-area-inset-left));bottom:12px;font-size:.78rem;width:138px}
+.bar{height:6px;border-radius:9px;background:#ffffff40;margin-top:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ff8fb0,#ff4d82);transition:width .6s}
+.heart{position:absolute;z-index:2;bottom:25%;font-size:26px;pointer-events:none;animation:rise 2.6s ease-out forwards}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.5)}20%{opacity:1}to{opacity:0;transform:translateY(-190px) scale(1.25) rotate(14deg)}}
+
+/* ---------- girl animation ---------- */
+#body{animation:breathe 4.2s ease-in-out infinite;transform-origin:200px 560px}
+#head{animation:sway 7s ease-in-out infinite;transform-origin:200px 330px}
+@keyframes breathe{50%{transform:scaleY(1.008)}}
+@keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.5deg) translateY(1px)}}
+.eye{transform-box:fill-box;transform-origin:50% 60%;transition:transform .09s}
+.blink .eye{transform:scaleY(.06)}
+.iris{transition:transform .2s;transform:translate(var(--gx,0px),var(--gy,0px))}
+.mir .iris{transform:translate(calc(var(--gx,0px)*-1),var(--gy,0px))}
+.brow{transition:transform .35s;transform-box:fill-box;transform-origin:center}
+.blush{opacity:.35;transition:opacity .5s}
+#closed,#tear{opacity:0}
+[data-mood=laugh] #closed{opacity:1}
+[data-mood=laugh] #eyes{opacity:0}
+[data-mood=shy] .blush,[data-mood=love] .blush{opacity:.85}
+[data-mood=sad] #tear{opacity:.9}
+[data-mood=sad] #bl{transform:rotate(-13deg)}
+[data-mood=sad] #br{transform:rotate(13deg)}
+[data-mood=surprised] .brow{transform:translateY(-8px)}
+[data-mood=think] #br{transform:translateY(-7px) rotate(6deg)}
+[data-mood=angry] #bl{transform:rotate(14deg) translateY(3px)}
+[data-mood=angry] #br{transform:rotate(-14deg) translateY(3px)}
+
+/* ---------- chat ---------- */
+.chat{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg);position:relative}
+#log{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 8px;display:flex;flex-direction:column;gap:4px}
+#log::before{content:"";margin-top:auto}
+.day{align-self:center;color:var(--muted);font-size:.76rem;padding:10px}
+.msg{max-width:min(80%,520px);padding:9px 13px 6px;border-radius:19px;overflow-wrap:anywhere;white-space:pre-wrap;position:relative}
+.msg.new{animation:pop .24s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.her{align-self:flex-start;background:var(--her);border-bottom-left-radius:6px}
+.me{align-self:flex-end;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border-bottom-right-radius:6px}
+.me+.her,.her+.me{margin-top:8px}
+.meta{display:block;text-align:right;font-size:.68rem;opacity:.75;margin-top:1px}
+.react{position:absolute;left:-9px;bottom:-9px;background:var(--panel);border-radius:12px;padding:1px 5px;font-size:.85rem;box-shadow:0 1px 5px #0003}
+.typing{align-self:flex-start;background:var(--her);border-radius:19px;padding:14px 16px;display:flex;gap:5px;margin:0 14px 6px}
+.typing[hidden]{display:none}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.35}30%{transform:translateY(-5px);opacity:1}}
+#chips{display:flex;gap:7px;overflow-x:auto;padding:7px 14px;scrollbar-width:none;flex-shrink:0}
+#chips::-webkit-scrollbar{display:none}
+#chips button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:8px 14px;font-size:.9rem}
+#chips button:hover{border-color:var(--accent)}
+form.send{display:flex;gap:8px;padding:8px calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) 12px;background:var(--panel);border-top:1px solid var(--line)}
+.send input{flex:1;min-width:0;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--bg);padding:0 17px}
+.send button{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+
+dialog{margin:auto;border:0;border-radius:22px;background:var(--panel);color:var(--text);padding:22px;width:min(370px,92vw);max-height:92dvh;overflow:auto}
+dialog::backdrop{background:#1a0d24a0}
+dialog h2{font-size:1.2rem;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.row select{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.row input{width:22px;height:22px;accent-color:var(--accent)}
+.note{font-size:.83rem;color:var(--muted);margin:14px 0}
+.actions{display:flex;gap:8px}
+.actions button{flex:1;min-height:44px;padding:8px;border-radius:13px;background:var(--her)}
+.actions .primary{background:var(--accent);color:#fff}
+
+@media (orientation:landscape){
+  .app{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(250px,40%) minmax(0,1fr)}
+  #girl{top:auto;bottom:0;height:92%}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #girl{height:112%;bottom:-20%}
+  #log{padding-top:8px}
+  #chips{padding-block:3px}
+  #chips button{padding:5px 12px}
+  form.send{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+  .send input,.send button{height:42px}
+  .send button{width:42px}
+}
+@media (max-width:360px){.bond{width:112px}}
+@media (prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-iteration-count:1!important}}
+/* ---------- language switch and popup ---------- */
+.langs{display:flex;height:44px;padding:4px;border-radius:14px;background:#24142fa8;backdrop-filter:blur(10px)}
+.tools .langs button{min-width:36px;height:36px;padding:0 6px;border-radius:10px;background:none;backdrop-filter:none;font-size:.85rem}
+.tools .langs button:hover{background:#ffffff26}
+.tools .langs button[aria-pressed=true]{background:#fff;color:#33232f}
+#confirmBox{text-align:center;width:min(330px,90vw)}
+#confirmBox[open]{animation:pop .22s ease-out}
+#confirmBox .icon{font-size:2.4rem;line-height:1.2}
+#confirmBox h2{margin:8px 0}
+#confirmBox p{color:var(--muted);margin-bottom:20px}
+.actions .danger{background:#c92a45;color:#fff}
+</style>
+</head>
+<body>
+<main class="app">
+<section class="stage" id="stage" data-mood="smile">
+  <div class="bokeh" aria-hidden="true">
+    <i style="width:90px;height:90px;left:6%;top:30%"></i>
+    <i style="width:50px;height:50px;left:22%;top:14%;animation-delay:-4s"></i>
+    <i style="width:120px;height:120px;right:4%;top:36%;animation-delay:-8s"></i>
+    <i style="width:36px;height:36px;right:24%;top:20%;animation-delay:-2s"></i>
+    <i style="width:64px;height:64px;left:12%;bottom:8%;animation-delay:-6s"></i>
+  </div>
+  <div class="top">
+    <div class="card"><b id="herName"></b><span class="status" id="status"></span></div>
+    <div class="tools">
+<div class="langs" id="langs" role="group" aria-label="Мова / Language / Sprache">
+  <button type="button" data-lang="uk" lang="uk" title="Українська">UK</button>
+  <button type="button" data-lang="en" lang="en" title="English">EN</button>
+  <button type="button" data-lang="de" lang="de" title="Deutsch">DE</button>
+</div>
+      <button id="setBtn">⚙</button>
+    </div>
+  </div>
+
+  <svg id="girl" viewBox="0 70 400 490" preserveAspectRatio="xMidYMax meet" role="img">
+    <defs>
+      <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b4a34"/><stop offset=".5" stop-color="#542d25"/><stop offset="1" stop-color="#381d1c"/></linearGradient>
+      <linearGradient id="hairF" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#91583c"/><stop offset="1" stop-color="#5b3027"/></linearGradient>
+      <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe3d3"/><stop offset="1" stop-color="#f8c8b2"/></linearGradient>
+      <radialGradient id="irisG" cy=".7"><stop stop-color="#8fd0c0"/><stop offset=".65" stop-color="#3f8a83"/><stop offset="1" stop-color="#1e4d52"/></radialGradient>
+      <radialGradient id="cheek"><stop stop-color="#ff6f86"/><stop offset="1" stop-color="#ff6f86" stop-opacity="0"/></radialGradient>
+      <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#ead9df"/></linearGradient>
+      <pattern id="emb" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path d="M12 1L23 12L12 23L1 12Z" fill="#c9283e"/><path d="M12 7L17 12L12 17L7 12Z" fill="#fff"/>
+        <circle cx="12" cy="12" r="2.4" fill="#28202c"/><path d="M0 0h4L0 4ZM24 0v4L20 0ZM0 24v-4l4 4ZM24 24h-4l4-4Z" fill="#28202c"/>
+      </pattern>
+      <clipPath id="bodyC"><path d="M55 565C58 430 100 388 170 362L200 414L230 362C300 388 342 430 345 565Z"/></clipPath>
+      <clipPath id="eyeC"><path d="M-20 3C-13 -16 11 -17 19 0C11 13 -11 14 -20 3Z"/></clipPath>
+      <clipPath id="mouthC"><path id="mouthClip"/></clipPath>
+      <g id="flower"><ellipse cy="-10" rx="7" ry="10"/><ellipse cy="-10" rx="7" ry="10" transform="rotate(72)"/><ellipse cy="-10" rx="7" ry="10" transform="rotate(144)"/><ellipse cy="-10" rx="7" ry="10" transform="rotate(216)"/><ellipse cy="-10" rx="7" ry="10" transform="rotate(288)"/><circle r="6" fill="#ffd34d"/></g>
+      <g id="eyeShape">
+        <g clip-path="url(#eyeC)">
+          <rect x="-22" y="-18" width="44" height="34" fill="#fff"/>
+          <g class="iris"><circle cy="-1" r="11.5" fill="url(#irisG)"/><circle cy="-1" r="5.2" fill="#14262b"/><circle cx="4" cy="-6" r="3.6" fill="#fff"/><circle cx="-4" cy="4" r="1.8" fill="#fff" opacity=".75"/></g>
+          <path d="M-22 -4C-12 -18 12 -18 22 0V-20H-22Z" fill="#5b2d3a" opacity=".2"/>
+        </g>
+        <path d="M-25 -2L-20 3C-13 -16 11 -17 19 0C10 -12 -9 -12 -17 1Z" fill="#32191e" stroke="#32191e" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M-15 -18C-7 -24 7 -23 14 -16" fill="none" stroke="#bc7e6e" stroke-width="1.5" opacity=".6"/>
+      </g>
+    </defs>
+    <g id="body">
+      <path d="M200 90C105 84 90 160 95 230C99 300 66 345 80 420C98 464 150 450 165 405H235C250 450 302 464 320 420C334 345 301 300 305 230C310 160 295 84 200 90Z" fill="url(#hair)"/>
+      <path d="M174 280V350L160 368L200 425L240 368L226 350V280Z" fill="#f6c4ae"/>
+      <path d="M174 296Q200 334 226 294V311Q200 348 174 316Z" fill="#d78f7c" opacity=".45"/>
+      <g clip-path="url(#bodyC)">
+        <path d="M50 350H350V570H50Z" fill="url(#cloth)"/>
+        <path d="M144 360h24v210h-24ZM240 360h24v210h-24ZM40 480h72v24H40ZM288 480h72v24h-72Z" fill="url(#emb)"/>
+        <path d="M112 570Q122 500 114 450M288 570Q278 500 286 450M200 414V570" fill="none" stroke="#cbb1bd" stroke-width="2"/>
+      </g>
+      <path d="M170 362L200 414L230 362" fill="none" stroke="#c9283e" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M176 348Q200 384 224 348" fill="none" stroke="#b5243a" stroke-width="5" stroke-dasharray="0 7" stroke-linecap="round"/>
+      <g id="head">
+        <ellipse cx="130" cy="228" rx="9" ry="16" fill="#f4bda6"/><ellipse cx="270" cy="228" rx="9" ry="16" fill="#f4bda6"/>
+        <path d="M129 200C129 125 271 125 271 200C271 257 239 300 200 309C161 300 129 257 129 200Z" fill="url(#skin)"/>
+        <circle class="blush" cx="153" cy="252" r="21" fill="url(#cheek)"/><circle class="blush" cx="247" cy="252" r="21" fill="url(#cheek)"/>
+        <g id="eyes"><g transform="translate(169 222)"><g class="eye"><use href="#eyeShape"/></g></g><g class="mir" transform="translate(231 222) scale(-1 1)"><g class="eye"><use href="#eyeShape"/></g></g></g>
+        <g id="closed" fill="none" stroke="#32191e" stroke-width="4.5" stroke-linecap="round"><path d="M151 226Q169 206 187 226"/><path d="M213 226Q231 206 249 226"/></g>
+        <path id="bl" class="brow" d="M148 196Q167 184 188 193Q168 188 148 196Z" fill="#5a3028" stroke="#5a3028" stroke-width="3" stroke-linejoin="round"/>
+        <path id="br" class="brow" d="M252 196Q233 184 212 193Q232 188 252 196Z" fill="#5a3028" stroke="#5a3028" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M201 234Q207 248 200 251Q196 252 193 249" fill="none" stroke="#d28b77" stroke-width="2.4" stroke-linecap="round"/>
+        <path id="mouth" fill="#d95b70"/>
+        <g clip-path="url(#mouthC)"><rect x="176" y="262" width="48" height="12" fill="#fff"/><ellipse cx="200" cy="296" rx="15" ry="9" fill="#ee7e8b"/></g>
+        <path id="lip" fill="none" stroke="#98364a" stroke-width="2.2" stroke-linecap="round"/>
+        <path id="tear" d="M160 242Q151 255 160 259Q169 255 160 242Z" fill="#8bcdf5"/>
+        <path d="M200 98C145 94 112 140 121 226C130 188 144 170 170 156C194 145 208 132 216 118C224 146 254 160 267 184C274 197 277 210 279 226C288 140 255 94 200 98Z" fill="url(#hairF)"/>
+        <path d="M145 140Q170 112 204 110M238 122Q264 142 271 174" fill="none" stroke="#c18457" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+        <path d="M123 205C112 260 130 315 104 376C95 407 107 431 125 442C145 408 143 326 132 270Z" fill="url(#hairF)"/>
+        <path d="M277 205C288 260 270 315 296 376C305 407 293 431 275 442C255 408 257 326 268 270Z" fill="url(#hairF)"/>
+        <path d="M112 170Q92 166 94 184Q108 188 116 176M158 112Q156 94 174 95Q178 108 162 118" fill="#4f9361"/>
+        <use href="#flower" transform="translate(144 126)" fill="#fff3f5"/><use href="#flower" transform="translate(121 150) scale(1.12)" fill="#ed5067"/><use href="#flower" transform="translate(168 113) scale(.75)" fill="#649be8"/>
+        <circle cx="128" cy="250" r="4.5" fill="#ffd05a"/><circle cx="272" cy="250" r="4.5" fill="#ffd05a"/>
+      </g>
+    </g>
+  </svg>
+  <div class="card bond"><span id="bondText"></span><div class="bar"><i id="bondBar"></i></div></div>
+</section>
+
+<section class="chat">
+  <div id="log" role="log" aria-live="polite"></div>
+  <div class="typing" id="typing" hidden><i></i><i></i><i></i></div>
+  <div id="chips"></div>
+  <form class="send" id="form">
+    <input id="input" maxlength="500" autocomplete="off" enterkeyhint="send">
+    <button id="sendBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5V14l9-2-9-2V3.5L22 12Z"/></svg></button>
+  </form>
+</section>
+</main>
+
+<dialog id="settings">
+  <h2 data-t="settings"></h2>
+  <label class="row"><span data-t="language"></span><select id="langSel"><option value="uk">Українська</option><option value="en">English</option></select></label>
+  <label class="row"><span data-t="dark"></span><input type="checkbox" id="darkChk"></label>
+  <label class="row"><span data-t="sound"></span><input type="checkbox" id="soundChk"></label>
+  <label class="row"><span data-t="initiative"></span><input type="checkbox" id="initChk"></label>
+  <p class="note" data-t="note"></p>
+  <div class="actions"><button id="resetBtn" data-t="reset"></button><button class="primary" id="closeBtn" data-t="done"></button></div>
+</dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+/* ================= UI TEXT ================= */
+const UI = {
+  uk:{name:'Соломія',desc:'Соломія — віртуальна дівчина для живого спілкування українською та англійською: теплі розмови, жарти, історії та ігри просто в браузері.',online:'онлайн',typing:'друкує…',ph:'Напиши повідомлення…',send:'Надіслати',settings:'Налаштування',language:'Мова',dark:'Темна тема',sound:'Звук повідомлень',initiative:'Може писати першою',note:'Соломія — вигаданий віртуальний персонаж. Відповіді створюються за правилами, а листування зберігається лише в цьому браузері.',reset:'Почати спочатку',done:'Готово',confirm:'Видалити листування і все, що Соломія пам’ятає?',today:'Сьогодні',yesterday:'Учора',levels:['Знайомство','Симпатія','Близькі','Закохані'],
+    chips:['Як справи?','Розкажи про себе','Розкажи жарт','Що робиш?','Пограймо в гру','Загадай загадку','Ти дуже мила','Розкажи історію','Що ти про мене пам’ятаєш?']},
+  en:{name:'Solomiia',desc:'Solomiia is a virtual girlfriend you can chat with in Ukrainian and English: warm conversations, jokes, stories and games right in your browser.',online:'online',typing:'typing…',ph:'Write a message…',send:'Send',settings:'Settings',language:'Language',dark:'Dark theme',sound:'Message sound',initiative:'She can text first',note:'Solomiia is a fictional virtual character. Her replies are rule-based, and your chat is stored only in this browser.',reset:'Start over',done:'Done',confirm:'Delete the chat and everything Solomiia remembers?',today:'Today',yesterday:'Yesterday',levels:['Just met','Crush','Close','In love'],
+    chips:['How are you?','Tell me about yourself','Tell me a joke','What are you doing?','Let’s play a game','Give me a riddle','You are so sweet','Tell me a story','What do you remember about me?']}
+};
+const CHIPS = {
+  yesno:{uk:['Так, давай!','Не зараз'],en:['Yes, please!','Not now']},
+  pick:{uk:['Вгадай число','Камінь, ножиці, папір','Загадки'],en:['Guess the number','Rock, paper, scissors','Riddles']},
+  again:{uk:['Ще раз!','Інша гра','Досить'],en:['Again!','Another game','Enough']},
+  num:{uk:['3','5','8','Досить'],en:['3','5','8','Stop']},
+  rps:{uk:['Камінь ✊','Ножиці ✌️','Папір ✋','Досить'],en:['Rock ✊','Scissors ✌️','Paper ✋','Stop']},
+  riddle:{uk:['Підказка','Здаюся','Досить'],en:['Hint','I give up','Stop']},
+  day:{uk:['Чудово!','Нормально','Важкий день','Дуже втомлююсь'],en:['Great!','It was okay','Rough day','I am tired']},
+  music:{uk:['Рок','Українська музика','Щось спокійне'],en:['Rock','Indie','Something calm']},
+  food:{uk:['Борщ','Піца','Суші'],en:['Pizza','Sushi','Pasta']},
+  travel:{uk:['У Карпати','До моря','До Японії'],en:['The mountains','The sea','Japan']},
+  drink:{uk:['Кава','Чай','Какао'],en:['Coffee','Tea','Cocoa']}
+};
+
+/* ================= RIDDLES =================
+   q = question, a = accepted answers, h = hint, s = shown answer */
+const RIDDLES = {
+  uk:[
+    {q:'Що можна зламати, навіть не торкаючись?',a:'обіцянк*|слово',h:'Її дають, а потім мають дотримати.',s:'обіцянка'},
+    {q:'Без рук, без ніг, а ворота відчиняє. Що це?',a:'вітер|вітр*',h:'Його чути, але не видно.',s:'вітер'},
+    {q:'Що стає мокрішим, коли витирає?',a:'рушник*',h:'Шукай у ванній.',s:'рушник'},
+    {q:'Має міста без будинків і ріки без води. Що це?',a:'карта|мапа|карту|мапу',h:'Стане в пригоді мандрівникам.',s:'мапа'},
+    {q:'Що більше з неї береш, то більшою вона стає. Що це?',a:'яма|дірка|яму|дірку',h:'Без лопати не обійтися.',s:'яма'},
+    {q:'Воно твоє, але інші користуються ним частіше, ніж ти. Що це?',a:'ім\'я|імя',h:'Його кажуть під час знайомства.',s:'ім’я'},
+    {q:'Хто її чистить, той сльози проливає. Що це?',a:'цибул*',h:'Без неї борщ не той.',s:'цибуля'},
+    {q:'Узимку й улітку одного кольору. Що це?',a:'ялинк*|ялин*|сосна|сосн*',h:'У грудні її прикрашають.',s:'ялинка'}
+  ],
+  en:[
+    {q:'What can you break without ever touching it?',a:'promise*|a promise|word|silence',h:'You give it, then you’re supposed to keep it.',s:'a promise'},
+    {q:'What gets wetter the more it dries?',a:'towel*',h:'Look in the bathroom.',s:'a towel'},
+    {q:'What has cities but no houses, and rivers but no water?',a:'map|maps',h:'Travellers find it handy.',s:'a map'},
+    {q:'The more you take from it, the bigger it gets. What is it?',a:'hole*',h:'A shovel helps.',s:'a hole'},
+    {q:'It’s yours, but other people use it more than you do. What is it?',a:'name',h:'You say it when you meet someone.',s:'your name'},
+    {q:'What has keys but can’t open a single lock?',a:'piano|keyboard',h:'It can be very loud.',s:'a piano'},
+    {q:'What has hands but can’t clap?',a:'clock|watch',h:'It’s always counting.',s:'a clock'},
+    {q:'You peel me, and you’re the one who cries. What am I?',a:'onion*',h:'Look in the kitchen.',s:'an onion'}
+  ]
+};
+
+/* ================= DIALOG RULES =================
+   Patterns: words split by |, * = any ending.
+   Replies: | splits bubbles, #topic = question she is waiting on,
+   {n} = ", name" if known. First matching rule wins. */
+const RULES = [
+{id:'crisis',strong:1,mood:'sad',
+ uk:'не хочу жити|хочу померти|вбити себе|суїцид*|самогубств*|накласти на себе руки',en:'kill myself|suicid*|want to die|end my life|hurt myself|self harm',
+ r:{uk:['Мені дуже шкода, що тобі зараз так боляче. Те, що ти про це пишеш, важливо.|Я лише віртуальна, тому дуже прошу: звернися зараз до живої людини. В Україні працює Lifeline Ukraine: 7333. Якщо небезпека просто зараз, телефонуй 112 або 103.|Чи є поруч хтось, кому можна подзвонити просто зараз?'],
+ en:['I’m so sorry you’re hurting this much. I’m glad you said it.|I’m only virtual, so please reach a real person right now. In Ukraine, Lifeline Ukraine is 7333. In the US or Canada, call or text 988. If you’re in immediate danger, call your local emergency number.|Is there someone near you that you can call right now?']}},
+{id:'alarm',strong:1,mood:'surprised',uk:'тривога|повітряна тривога|сирена|обстріл*|вибух*',en:'air raid|siren|shelling|explosion*',
+ r:{uk:['Іди в укриття, будь ласка. Чат почекає.|Напишеш, коли все буде спокійно? Бережи себе{n} 💛'],en:['Please get to shelter first. The chat can wait.|Text me when it’s calm, okay? Stay safe{n} 💛']}},
+{id:'explicit',strong:1,mood:'shy',uk:'секс*|інтимн*|оголен*|голу|роздягни*|роздягай*',en:'sex*|nude*|naked|undress|horny',
+ r:{uk:['Ой, ні, це не до мене 🙈|Давай краще про щось тепле й цікаве. Як минув твій день?#day','Ні, такі теми я обходжу. Зате можу позмагатися з тобою в грі. Хочеш?#game'],en:['Oh, no, that’s not my thing 🙈|Let’s talk about something nicer. How was your day?#day','I’ll pass on that topic. I could beat you at a game, though. Want to?#game']}},
+{id:'insult',strong:1,mood:'angry',aff:-6,uk:'дурна|дурепа|тупа|ідіотка|потвора|ненавиджу тебе|ти погана|заткнись|замовкни|бісиш',en:'stupid|idiot|ugly|hate you|shut up|dumb|you suck',
+ r:{uk:['Це було неприємно.|Якщо щось не так, скажи прямо, але без образ.','Ого. Навіщо так?|Я не проти сперечатися, але давай з повагою.'],en:['That wasn’t nice.|If something’s wrong, tell me, but without insults.','Wow. Why like that?|I don’t mind arguing, but let’s be respectful.']}},
+{id:'sorry',mood:'smile',aff:2,uk:'вибач*|пробач*|перепрошую|мені шкода',en:'sorry|forgive me|apologi*|my bad',
+ r:{uk:['Усе гаразд, я не злюся 🤍','Добре, проїхали. Дякую, що кажеш це.','Мир? Простягаю тобі віртуальний мізинчик 🤙'],en:['It’s okay, I’m not mad 🤍','All good. Thank you for saying it.','Truce? Here’s my virtual pinky 🤙']}},
+{id:'remember',mood:'think',fn:'memory',uk:'як мене звати|пам\'ятаєш мене|про мене пам\'ятаєш|що ти знаєш про мене|моє ім\'я пам\'ятаєш',en:'what\'s my name|what is my name|remember about me|remember me|know about me'},
+{id:'bot',mood:'think',uk:'ти бот|ти робот|ти справжня|ти реальна|ти жива|штучний інтелект|ти людина|ти програма|ти віртуальна',en:'are you real|are you a bot|are you human|a robot|are you ai|you are a bot|artificial intelligence|are you virtual',
+ r:{uk:['Чесно? Я віртуальна. Мої слова придумали заздалегідь, а я вибираю, що доречно.|Але поговорити з тобою можу хоч зараз 🙂','Я не справжня людина, а персонаж у твоєму браузері.|Зате в мене завжди знайдеться час на розмову.'],en:['Honestly? I’m virtual. My lines were written ahead of time, and I pick what fits.|I’m still up for a chat, though 🙂','I’m not a real person, just a character in your browser.|On the plus side, I always have time to talk.']}},
+{id:'meet',mood:'shy',uk:'зустрін*|побачимось|побачення|підемо кудись|сходимо кудись|твій номер|твоє фото|подзвони',en:'meet up|meet you|go on a date|a date|your number|your photo|call me later|video call',
+ r:{uk:['Я живу тільки тут, у чаті, тож справжнє побачення не вийде.|Але можемо його уявити: дощ, маленька кав’ярня, столик біля вікна. Що тобі замовити?#drink'],en:['I only live here in the chat, so a real date won’t work.|We can imagine one, though: rain, a tiny café, a table by the window. What are you having?#drink']}},
+{id:'love',mood:'love',aff:5,fn:'love',uk:'люблю тебе|тебе люблю|кохаю*|закоха*|ти мені подобаєшся|ти мені дуже подобаєшся',en:'love you|i luv you|in love with you|i like you|crush on you'},
+{id:'kiss',mood:'shy',aff:3,uk:'цілую|поцілу*|цьом*|обійм*|обніма*',en:'kiss*|hug*|cuddle*',
+ r:{uk:['Обіймаю у відповідь. Міцно-міцно 🤗','Цьом у щічку 😘|Все, тепер я червона, як мак.','Ммм, обійми якраз вчасно 🤍'],en:['Hugging you back. Really tight 🤗','A kiss on the cheek 😘|Great, now I’m red as a poppy.','Mmm, that hug was right on time 🤍']}},
+{id:'compliment',mood:'shy',aff:4,uk:'ти гарна|ти дуже гарна|красива|красуня|вродлива|мила|чарівна|розумна|найкраща|ти супер|ти класна|гарні очі|гарна усмішка|сонечко|кохана',en:'beautiful|pretty|cute|gorgeous|so sweet|you are sweet|lovely|smart|you are amazing|you\'re amazing|you\'re the best|nice eyes|nice smile|honey|sweetheart',
+ r:{uk:['Ой, я зараз почервонію ☺️|Дякую{n}!','Ну все, тепер ходитиму і всміхатимусь, як дурненька 😊','Дякую 🙈 А ти вмієш підняти настрій.','Стоп, це мала бути моя репліка!|Мені з тобою теж дуже приємно.'],en:['Oh, I’m blushing now ☺️|Thank you{n}!','Well, now I’ll be smiling like a fool all day 😊','Thank you 🙈 You know how to make someone’s day.','Hey, that was supposed to be my line!|I really enjoy talking to you too.']}},
+{id:'miss',mood:'love',aff:3,uk:'сумую за тобою|скуча*|сумував за тобою|сумувала за тобою',en:'miss you|missed you',
+ r:{uk:['І я за тобою 🥺|Добре, що ти тут. Що нового?#day','Скучила теж. Розповідай усе по порядку!#day'],en:['I missed you too 🥺|I’m glad you’re here. What’s new?#day','Same here. Tell me everything!#day']}},
+{id:'bye',mood:'smile',strong:1,fn:'bye',uk:'бувай|па па|до побачення|до завтра|до зустрічі|на добраніч|добраніч|йду спати|мені пора|мушу йти',en:'bye|goodbye|good night|goodnight|see you|gotta go|have to go|going to sleep|ttyl'},
+{id:'gnum',mood:'think',fn:'num',uk:'вгадай число|вгадати число|вгадую число',en:'guess the number|guess a number|number game'},
+{id:'grps',mood:'laugh',fn:'rps',uk:'камінь ножиці папір|камінь ножиці|камінь папір ножиці|цуефа|цу е фа',en:'rock paper scissors|rock paper|rock scissors paper'},
+{id:'griddle',mood:'think',fn:'riddle',uk:'загадк*|загадай загадку',en:'riddle*'},
+{id:'joke',mood:'laugh',uk:'жарт*|анекдот*|розсміши|пожартуй',en:'joke*|make me laugh|something funny',
+ r:{uk:['Програміст купує хліб. Дружина просить: «Якщо будуть яйця, візьми десяток».|Він повернувся з десятьма хлібинами. Яйця ж були 😂','Мій кіт дуже відповідальний.|Щойно щось падає зі столу, відповідальний саме він 😹','Я сіла на дієту: ніяких солодощів після шостої.|Тому о 17:58 у мене дуже насичений графік 🍰','— Лікарю, я всюди бачу майбутнє!|— І давно це у вас?|— З наступного вівторка 😄'],en:['I told my cat we need boundaries.|Now he sits exactly on them 😹','A programmer goes to buy bread. His wife says, “If they have eggs, get a dozen.”|He comes home with twelve loaves. They had eggs 😂','I’m on a diet: no sweets after six.|So 5:58 is a very busy time for me 🍰','“Doctor, I keep seeing the future!”|“When did it start?”|“Next Tuesday” 😄']}},
+{id:'story',mood:'think',uk:'історі*|розкажи щось|розкажи що небудь|казк*',en:'story|stories|tell me something',
+ r:{uk:['Якось я малювала у львівській кав’ярні стареньку пару. Вони помітили…|…і почали спеціально позувати 😄|А потім дідусь попросив домалювати йому більше волосся. Я домалювала.','Мавка якось пройшлася лапами по ще мокрому малюнку.|Я ледь не заплакала, а замовник сказав: «О, сліди на снігу, геніально!»|Тепер вона вимагає гонорар рибою 🐾','Одного разу я сіла не в той трамвай і вирішила їхати до кінцевої.|Там був старий сад і яблуні в цвіту. Відтоді я трохи люблю помилятися.|А в тебе бувало таке щасливе «не туди»?#open'],en:['Once I was sketching an old couple in a Lviv café, and they noticed…|…and started posing 😄|Then the grandpa asked for more hair. I gave him more hair.','Mavka once walked across a drawing that was still wet.|I nearly cried, but the client said, “Oh, footprints in the snow, genius!”|Now she demands to be paid in fish 🐾','Once I got on the wrong tram and decided to ride it to the end.|There was an old orchard there, all in bloom. I’ve liked wrong turns a little ever since.|Have you ever had a lucky wrong turn?#open']}},
+{id:'play',mood:'laugh',fn:'menu',uk:'гра|гру|пограймо|пограємо|зіграймо|зіграємо|граймо',en:'play a game|play with me|let\'s play|a game|another game'},
+{id:'howru',mood:'smile',uk:'як справи|як ти|як ся маєш|як настрій|як твій день|як життя|шо ти',en:'how are you|how\'s it going|how are things|how is your day|how was your day|how do you feel|what\'s up|wassup',
+ r:{uk:['Добре! П’ю каву і вдаю, що працюю 😄|А ти як?#day','Затишно. Мавка спить на моїх ескізах, тож у мене офіційна перерва.|Як твій день?#day','Трохи сонна, але тепер настрій кращий 🙂|Як ти{n}?#day'],en:['Good! Drinking coffee and pretending to work 😄|How about you?#day','Cozy. Mavka is asleep on my sketches, so I’m officially on a break.|How’s your day?#day','A bit sleepy, but my mood just improved 🙂|How are you{n}?#day']}},
+{id:'doing',mood:'think',uk:'що робиш|чим займаєшся|що ти робиш|шо робиш',en:'what are you doing|what are you up to|what you doing|wyd',
+ r:{uk:['Малюю лисицю в светрі. Вона вийшла якась підозріло серйозна 🦊|А ти чим займаєшся?#open','Обираю музику вже двадцять хвилин. Порадиш щось?#music','Чекаю, поки закипить чайник, і пишу тобі ☕|А в тебе що?#open'],en:['Drawing a fox in a sweater. He came out suspiciously serious 🦊|What are you up to?#open','I’ve been choosing music for twenty minutes. Any suggestions?#music','Waiting for the kettle and texting you ☕|And you?#open']}},
+{id:'about',mood:'smile',uk:'розкажи про себе|хто ти|як тебе звати|твоє ім\'я|про тебе',en:'about yourself|who are you|your name|about you',
+ r:{uk:['Я Соломія, мені 24, я зі Львова 🙂|Малюю ілюстрації для дитячих книжок, п’ю забагато кави й живу з кицькою Мавкою.|А що любиш робити ти?#hobby'],en:['I’m Solomiia, 24, from Lviv 🙂|I illustrate children’s books, drink too much coffee, and live with a cat named Mavka.|What do you love doing?#hobby']}},
+{id:'age',mood:'smile',uk:'скільки тобі років|твій вік',en:'how old are you|your age',r:{uk:['Мені 24. Хоча після третьої кави почуваюся на всі сто 😄'],en:['I’m 24. After my third coffee I feel about a hundred, though 😄']}},
+{id:'from',mood:'smile',uk:'звідки ти|де ти живеш|де живеш|львів*|львов*',en:'where are you from|where do you live|lviv',r:{uk:['Я зі Львова 💙💛 Люблю його зранку, поки бруківка мокра й нікого немає.|А ти звідки?#city'],en:['I’m from Lviv 💙💛 I love it early in the morning, when the cobblestones are wet and nobody’s around.|Where are you from?#city']}},
+{id:'relationship',mood:'shy',fn:'relation',uk:'маєш хлопця|є хлопець|будь моєю|моя дівчина|зустрічатися',en:'boyfriend|be my girlfriend|be mine|are you single'},
+{id:'jealous',mood:'shy',uk:'ревнуєш|інша дівчина',en:'jealous|another girl',r:{uk:['Я? Ревную? Пф-ф.|…ну хіба зовсім трішки 🙈'],en:['Me? Jealous? Pfft.|…okay, maybe a tiny bit 🙈']}},
+{id:'tired',mood:'sad',aff:1,uk:'втом*|виснаж*|не висп*|хочу спати|сонний|сонна',en:'tired|exhausted|sleepy|worn out|burned out',
+ r:{uk:['Ох. Тоді зроби собі маленьку паузу: чай, плед і жодних подвигів.|Що сьогодні забрало найбільше сил?#open','Обіймаю 🤍 Можеш нічого цікавого не писати, просто побудь тут.'],en:['Oh. Then take a small break: tea, a blanket, and no heroics.|What drained you the most today?#open','Hugs 🤍 You don’t have to be interesting, just hang out here.']}},
+{id:'badmood',mood:'sad',aff:2,uk:'погано|недобре|не добре|сумно|самотньо|сумую|жахливо|важкий день|важко|боляче|плачу|тривожно|хвилююсь|депресі*|страшно|так собі|не дуже',en:'sad|lonely|bad day|rough day|terrible|awful|depress*|anxious|stressed|crying|not good|not great|hard day|scared|not okay',
+ r:{uk:['Мені шкода 😔|Хочеш розповісти, що сталося? Я просто послухаю.#vent','Ох{n}… обіймаю.|Тобі зараз краще виговоритися чи відволіктися?#vent'],en:['I’m sorry 😔|Want to tell me what happened? I’ll just listen.#vent','Oh{n}… hugs.|Would it help more to talk about it or be distracted?#vent']}},
+{id:'bored',mood:'think',uk:'нудно|нудьгую|нема що робити',en:'bored|boring|nothing to do',r:{uk:['Нудьгу беру на себе! Зіграємо в щось?#game','Маю ідею: я розповім жарт, а ти чесно його оціниш. Давай?#joke'],en:['Leave the boredom to me! Shall we play something?#game','Idea: I tell a joke and you rate it honestly. Deal?#joke']}},
+{id:'goodmood',mood:'laugh',aff:1,uk:'добре|чудово|супер|прекрасно|класно|щаслив*|відмінно|кайф*',en:'good|great|awesome|wonderful|happy|fantastic|excellent|i\'m fine',
+ r:{uk:['О, люблю такі новини! 😊|А що сьогодні було найкращим?#open','Клас! Поділися цим настроєм, я теж хочу ✨','Ура! Мені аж самій веселіше стало.'],en:['Oh, I love hearing that! 😊|What was the best part of today?#open','Nice! Share some of that mood with me ✨','Yay! That cheered me up too.']}},
+{id:'okay',mood:'smile',short:1,uk:'нормально|норм|непогано|потихеньку|помаленьку',en:'okay|normal|not bad|so so|alright',
+ r:{uk:['«Нормально» — слово-загадка 🙂|Це ближче до «добре» чи до «краще не питай»?#open','Іноді спокійний день якраз те, що треба.'],en:['“Okay” is such a mysterious word 🙂|Closer to “good” or to “don’t ask”?#open','Sometimes a calm day is exactly what you need.']}},
+{id:'thanks',mood:'smile',aff:2,uk:'дякую|дяки|спасибі|вдячн*',en:'thanks|thank you|thx|ty',r:{uk:['Та нема за що 🤍','Завжди будь ласка{n}!','Звертайся 😉'],en:['Anytime 🤍','You’re very welcome{n}!','Always happy to 😉']}},
+{id:'time',mood:'think',fn:'time',uk:'котра година|скільки часу|який сьогодні день|яка дата',en:'what time|what day is it|what\'s the date'},
+{id:'weather',mood:'smile',uk:'погод*|дощ*|сніг*|спека|холодно',en:'weather|rain*|snow*|it\'s hot|it\'s cold',r:{uk:['Я за погоду, в яку можна пити какао біля вікна. Тобто за будь-яку 😄|Тобі більше до душі дощ чи сонце?#open'],en:['I support any weather that goes with cocoa by the window. So, all of it 😄|Are you a rain person or a sun person?#open']}},
+{id:'cat',mood:'laugh',uk:'кіт|кота|коти|котик*|кицьк*|кішк*|мавк*|собак*|песик|тварин*',en:'cat|cats|kitty|mavka|dog|dogs|puppy|pet|pets',r:{uk:['Мавка саме сидить поруч і вдає, що ми не знайомі 🐈‍⬛|А в тебе є хтось пухнастий?#pet'],en:['Mavka is sitting right here pretending she doesn’t know me 🐈‍⬛|Do you have anyone fluffy?#pet']}},
+{id:'coffee',mood:'smile',uk:'кава|каву|кави|чай|чаю|какао',en:'coffee|tea|cocoa',r:{uk:['Моя слабкість — лате з корицею ☕|А ти що обираєш: каву чи чай?#drink'],en:['My weakness is a cinnamon latte ☕|What’s yours, coffee or tea?#drink']}},
+{id:'food',mood:'laugh',uk:'їсти|їжа|борщ*|піц*|вареник*|суші|голодн*|сніданок|обід|вечер*',en:'food|hungry|pizza|sushi|breakfast|lunch|dinner|eat',r:{uk:['Обережно, я вже захотіла вареників із вишнею 🥟|А яка твоя улюблена страва?#food'],en:['Careful, now I want cherry varenyky 🥟|What’s your favourite dish?#food']}},
+{id:'music',mood:'smile',uk:'музик*|пісн*|гурт*|концерт*|слухаєш',en:'music|song*|band*|concert*',r:{uk:['Під роботу часто вмикаю «Один в каное», а прибирати можу тільки під щось дуже гучне 😄|А що слухаєш ти?#music'],en:['I like Odyn v Kanoe while I work, but cleaning requires something very loud 😄|What do you listen to?#music']}},
+{id:'movie',mood:'think',uk:'фільм*|кіно|серіал*|аніме|книг*|книж*',en:'movie*|film*|series|anime|book*',r:{uk:['Люблю історії, після яких хочеться трохи помовчати. І «Мандрівний замок Хаула», звісно.|А що порадиш мені?#movie'],en:['I love stories that leave you quiet for a while. And Howl’s Moving Castle, of course.|What would you recommend?#movie']}},
+{id:'travel',mood:'smile',uk:'подорож*|мандр*|карпат*|гори|море|відпустк*',en:'travel*|trip|mountain*|sea|vacation|carpathian*',r:{uk:['Я б зараз у Карпати: туман, чай із термоса й жодного дедлайну ⛰️|А куди б тобі хотілося?#travel'],en:['I’d go to the Carpathians right now: fog, tea from a thermos, zero deadlines ⛰️|Where would you go?#travel']}},
+{id:'work',mood:'think',uk:'робот*|працюю|навчан*|універ*|школ*|екзамен*|іспит*|начальник*',en:'work|job|study*|university|school|exam*|boss',r:{uk:['Розумію, мої дедлайни теж вміють дивитися з докором 😅|Тобі подобається те, що ти робиш?#open'],en:['I get it, my deadlines also stare at me reproachfully 😅|Do you enjoy what you do?#open']}},
+{id:'advice',mood:'think',uk:'порад*|що мені робити|допоможи',en:'advice|what should i do|help me',r:{uk:['Спробуймо розібратися. Що тут турбує найбільше?#vent'],en:['Let’s try to untangle it. Which part bothers you most?#vent']}},
+{id:'ukraine',mood:'love',uk:'слава україні|україн*',en:'ukraine|ukrainian',r:{uk:['Героям слава 💙💛|А яке місце в Україні тобі найрідніше?#city'],en:['Ukraine is home 💙💛|Have you got a place that feels like home?#city']}},
+{id:'laugh',mood:'laugh',short:1,uk:'ха|хаха*|хі|хіхі*|лол|ахах*|смішно|ржу',en:'haha*|hehe*|lol|lmao|funny',r:{uk:['Ура, смішно! Записую собі перемогу 😄','Хі-хі, люблю, коли тобі весело.'],en:['Yay, I’ll count that as a win 😄','Hehe, I like it when you’re having fun.']}},
+{id:'yes',mood:'smile',short:1,uk:'так|ага|угу|звісно|давай|звичайно|ок|ще|ще раз',en:'yes|yeah|yep|sure|of course|ok|again|one more',r:{uk:['Домовились 😊','От і добре! Розкажи трохи більше.#open'],en:['Deal 😊','Good! Tell me a bit more.#open']}},
+{id:'no',mood:'smile',short:1,uk:'ні|неа|нє|не хочу|не зараз|досить',en:'no|nope|nah|not now|not really|enough',r:{uk:['Гаразд, не наполягаю 🙂','Ок! Тоді обирай тему ти.'],en:['Alright, no pressure 🙂','Okay! Then you pick the topic.']}},
+{id:'greet',mood:'smile',aff:1,uk:'привіт*|прівіт*|вітаю|хай|хей|добрий день|доброго дня|добрий вечір|доброго вечора|доброго ранку|добрий ранок|салют|здоров',en:'hi|hello|hey|good morning|good evening|good afternoon|hiya',
+ r:{uk:['Привіт{n}! 😊|Як ти сьогодні?#day','О, привіт! Я саме про тебе думала.|Що нового?#day','Привітики 👋 Як минає день?#day'],en:['Hey{n}! 😊|How are you today?#day','Oh, hi! I was just thinking about you.|What’s new?#day','Hiya 👋 How’s your day going?#day']}}
+];
+
+/* Reactions to answers for her questions; {x} is the user's answer */
+const ANSWERS = {
+ day:{uk:['Розумію 🙂 Дякую, що ділишся.','Ого, день був не з порожніх.'],en:['I see 🙂 Thanks for sharing.','Sounds like quite a day.']},
+ open:{uk:['Цікаво! Я б послухала більше.','О, тепер я уявила це дуже яскраво 😄','Мм, розумію тебе.'],en:['Interesting! I’d love to hear more.','Oh, now I can picture it perfectly 😄','Mm, I get that.']},
+ vent:{uk:['Дякую, що розповідаєш. Це справді звучить непросто.|Не обов’язково розв’язувати все сьогодні.','Чую тебе. Твої почуття тут цілком зрозумілі 🤍'],en:['Thank you for telling me. That does sound hard.|You don’t have to solve all of it today.','I hear you. It makes sense that you feel this way 🤍']},
+ hobby:{uk:['«{x}»? О, це мені подобається!|А що тебе в цьому найбільше захоплює?#open'],en:['“{x}”? Oh, I like that!|What do you enjoy most about it?#open']},
+ food:{uk:['«{x}»… усе, тепер я голодна 😄','«{x}» — достойний вибір. Записую в наше уявне меню 📝'],en:['“{x}”… great, now I’m hungry 😄','“{x}” is a worthy choice. Adding it to our imaginary menu 📝']},
+ music:{uk:['«{x}»? Гарний вибір 🎧|Це більше для настрою чи для тиші в голові?#open'],en:['“{x}”? Nice choice 🎧|Is that for the mood or for quieting your head?#open']},
+ movie:{uk:['«{x}», записала! З мене попкорн, з тебе спойлери 🍿'],en:['“{x}”, noted! I bring popcorn, you bring spoilers 🍿']},
+ travel:{uk:['«{x}»… Уже подумки пакую рюкзак 🎒|Це була б подорож за тишею чи за пригодами?#open'],en:['“{x}”… I’m mentally packing already 🎒|Would that trip be for peace or adventure?#open']},
+ pet:{uk:['Ой, як цікаво! Мавка просила передати стримане «няв» 🐾'],en:['Oh, nice! Mavka sends a reserved “meow” 🐾']},
+ city:{uk:['О, запам’ятаю! А за що ти це місце любиш?#open'],en:['Oh, I’ll remember that! What do you love about it?#open']},
+ drink:{uk:['«{x}» — прийнято ☕ І одне тістечко на двох.'],en:['“{x}”, coming right up ☕ And one pastry to share.']},
+ dream:{uk:['Гарна мрія ✨|Який найменший крок до неї можна зробити цього тижня?#open'],en:['That’s a beautiful dream ✨|What’s the smallest step you could take this week?#open']}
+};
+const STARTERS = [
+ {k:'hobby',uk:'До речі, що ти любиш робити, коли ніхто нічого не вимагає?',en:'By the way, what do you love doing when nobody needs anything from you?'},
+ {k:'music',uk:'Слухай, а яка музика в тебе зараз на повторі?',en:'Hey, what music do you have on repeat lately?'},
+ {k:'food',uk:'Важливе питання: яка твоя улюблена страва?',en:'Important question: what’s your favourite dish?'},
+ {k:'travel',uk:'Якби можна було прокинутися завтра будь-де, де б це було?',en:'If you could wake up anywhere tomorrow, where would it be?'},
+ {k:'movie',uk:'Порадь мені фільм на вечір?',en:'Can you recommend a movie for tonight?'},
+ {k:'dream',uk:'А є мрія, про яку ти рідко розповідаєш?',en:'Is there a dream you rarely tell people about?'},
+ {k:'pet',uk:'Ти за котів чи за собак? Подумай добре, Мавка читає 😼',en:'Cats or dogs? Choose wisely, Mavka is reading 😼'},
+ {k:'city',uk:'А з якого ти міста?',en:'What city are you from?'}
+];
+const FALLBACK = {
+ q:{uk:['Хм, гарне питання. Чесно, не знаю 🙂 А ти як думаєш?#open','Тут я б ще подумала. А чому питаєш?#open','Ой, на це в мене немає розумної відповіді. Є тільки нерозумна 😄'],en:['Hmm, good question. I honestly don’t know 🙂 What do you think?#open','I’d have to think about that. Why do you ask?#open','I don’t have a smart answer to that. Only a silly one 😄']},
+ long:{uk:['Дякую, що так докладно розповідаєш. Я уважно читаю 🤍|Що з цього для тебе найважливіше?#open'],en:['Thanks for telling me all that. I’m reading closely 🤍|Which part matters most to you?#open']},
+ any:{uk:['Не певна, що зрозуміла. Поясниш трохи інакше?#open','Мм, цікаво. А що було далі?#open','Ось це несподівано 🙂 Розкажи більше?#open','Розумію… здається 😄'],en:['I’m not sure I got that. Could you put it another way?#open','Mm, interesting. What happened next?#open','That’s unexpected 🙂 Tell me more?#open','I understand… I think 😄']},
+ emoji:{uk:['😊','Хі-хі, а словами? 😄','🤍'],en:['😊','Hehe, and in words? 😄','🤍']},
+ repeat:{uk:['Ти це вже пишеш вдруге 😄 Перевіряєш, чи я уважна?'],en:['That’s the second time you’ve said that 😄 Checking if I’m paying attention?']}
+};
+
+/* ================= STATE ================= */
+/* ================= GERMAN + POPUP TEXT ================= */
+Object.assign(UI.uk,{confirmTitle:'Почати спочатку?',cancel:'Скасувати',remove:'Видалити'});
+Object.assign(UI.en,{confirmTitle:'Start over?',cancel:'Cancel',remove:'Delete'});
+UI.de={name:'Solomiia',desc:'Solomiia ist eine virtuelle Freundin zum Chatten auf Ukrainisch, Englisch und Deutsch: Gespräche, Witze, Geschichten und Spiele direkt im Browser.',online:'online',typing:'schreibt…',ph:'Nachricht schreiben…',send:'Senden',settings:'Einstellungen',language:'Sprache',dark:'Dunkles Design',sound:'Nachrichtenton',initiative:'Sie darf zuerst schreiben',note:'Solomiia ist eine erfundene virtuelle Figur. Ihre Antworten folgen festen Regeln, und der Chat wird nur in diesem Browser gespeichert.',reset:'Neu anfangen',done:'Fertig',confirmTitle:'Neu anfangen?',confirm:'Den Chat und alles löschen, woran Solomiia sich erinnert?',cancel:'Abbrechen',remove:'Löschen',today:'Heute',yesterday:'Gestern',levels:['Kennenlernen','Schwärmerei','Vertraut','Verliebt'],
+  chips:['Wie geht’s?','Erzähl mir von dir','Erzähl einen Witz','Was machst du?','Lass uns was spielen','Gib mir ein Rätsel','Du bist so süß','Erzähl eine Geschichte','Was weißt du noch über mich?']};
+
+const CHIPS_DE={
+  yesno:['Ja, gern!','Nicht jetzt'],pick:['Zahl raten','Schere, Stein, Papier','Rätsel'],again:['Nochmal!','Anderes Spiel','Genug'],
+  num:['3','5','8','Stopp'],rps:['Stein ✊','Schere ✌️','Papier ✋','Stopp'],riddle:['Tipp','Ich gebe auf','Stopp'],
+  day:['Super!','Ganz okay','Harter Tag','Ich bin müde'],music:['Rock','Indie','Etwas Ruhiges'],food:['Pizza','Sushi','Käsespätzle'],
+  travel:['In die Berge','Ans Meer','Nach Japan'],drink:['Kaffee','Tee','Kakao']
+};
+for(const k in CHIPS_DE) CHIPS[k].de=CHIPS_DE[k];
+
+RIDDLES.de=[
+  {q:'Was kann man brechen, ohne es zu berühren?',a:'versprechen|ein versprechen|wort|schweigen',h:'Man gibt es und sollte es dann halten.',s:'ein Versprechen'},
+  {q:'Was wird nasser, je mehr es trocknet?',a:'handtuch|handtücher',h:'Schau mal ins Bad.',s:'ein Handtuch'},
+  {q:'Was hat Städte ohne Häuser und Flüsse ohne Wasser?',a:'karte|landkarte|stadtplan|atlas',h:'Praktisch auf Reisen.',s:'eine Landkarte'},
+  {q:'Je mehr man davon wegnimmt, desto größer wird es. Was ist das?',a:'loch|grube',h:'Eine Schaufel hilft.',s:'ein Loch'},
+  {q:'Es gehört dir, aber andere benutzen es öfter als du. Was ist das?',a:'name|namen',h:'Man nennt ihn beim Kennenlernen.',s:'dein Name'},
+  {q:'Was hat einen Hals, aber keinen Kopf?',a:'flasche*',h:'Man kann daraus trinken.',s:'eine Flasche'},
+  {q:'Was hat Zeiger, aber zeigt nie auf dich?',a:'uhr|uhren|armbanduhr|wanduhr',h:'Sie zählt ständig.',s:'eine Uhr'},
+  {q:'Du ziehst mir die Haut ab, und trotzdem weinst du. Was bin ich?',a:'zwiebel*',h:'Schau in die Küche.',s:'eine Zwiebel'}
+];
+
+/* id: [patterns, replies]; rules without replies use a function */
+const RULES_DE={
+crisis:['will sterben|will nicht mehr leben|nicht mehr leben|selbstmord*|suizid*|mich umbringen|mir das leben nehmen|mich verletzen',['Es tut mir so leid, dass es dir gerade so wehtut. Gut, dass du es aussprichst.|Ich bin nur virtuell, deshalb bitte ich dich: Sprich jetzt mit einem echten Menschen. In Deutschland erreichst du die TelefonSeelsorge kostenlos unter 0800 111 0 111. Bei akuter Gefahr ruf 112 an.|Ist jemand in deiner Nähe, den du jetzt anrufen kannst?']],
+alarm:['luftalarm|sirene*|beschuss|explosion*',['Bring dich bitte zuerst in Sicherheit. Der Chat kann warten.|Schreibst du mir, wenn es ruhig ist? Pass auf dich auf{n} 💛']],
+explicit:['sex*|nackt*|zieh dich aus|intim*',['Oh nein, das ist nichts für mich 🙈|Reden wir lieber über etwas Schönes. Wie war dein Tag?#day','Bei dem Thema passe ich. Aber in einem Spiel könnte ich dich schlagen. Lust?#game']],
+insult:['dumm|dumme|blöd|blöde|idiot*|hässlich|hasse dich|halt die klappe|halt den mund|du nervst',['Das war nicht nett.|Wenn etwas nicht stimmt, sag es mir, aber ohne Beleidigungen.','Wow. Warum denn so?|Streiten ist okay, aber bitte mit Respekt.']],
+sorry:['sorry|entschuldig*|verzeih*|tut mir leid',['Schon gut, ich bin nicht böse 🤍','Alles gut. Danke, dass du das sagst.','Frieden? Hier ist mein virtueller kleiner Finger 🤙']],
+remember:['wie heiße ich|erinnerst du dich an mich|was weißt du über mich|weißt du noch über mich|weißt du noch wie ich heiße'],
+bot:['bist du echt|bist du ein bot|bist du ein mensch|bist du ein roboter|bist du eine ki|bist du real|künstliche intelligenz|bist du virtuell',['Ehrlich? Ich bin virtuell. Meine Sätze wurden vorher geschrieben, und ich suche aus, was passt.|Zum Plaudern bin ich trotzdem da 🙂','Ich bin kein echter Mensch, nur eine Figur in deinem Browser.|Dafür habe ich immer Zeit zum Reden.']],
+meet:['treffen wir uns|uns treffen|dich treffen|ein date|deine nummer|dein foto|ruf mich an|videoanruf',['Ich lebe nur hier im Chat, ein echtes Date klappt also nicht.|Aber stellen wir es uns vor: Regen, ein kleines Café, ein Tisch am Fenster. Was nimmst du?#drink']],
+love:['liebe dich|hab dich lieb|habe dich lieb|verliebt|ich mag dich'],
+kiss:['kuss|küss*|umarm*|kuschel*',['Ich umarme dich zurück. Ganz fest 🤗','Ein Kuss auf die Wange 😘|Na toll, jetzt bin ich rot wie Mohn.','Mmm, die Umarmung kam genau richtig 🤍']],
+compliment:['hübsch*|wunderschön*|du bist schön|süß|süße|so lieb|du bist lieb|klug|du bist toll|du bist super|du bist die beste|schöne augen|schönes lächeln|schatz|liebling',['Oh, jetzt werde ich rot ☺️|Danke{n}!','Super, jetzt grinse ich den ganzen Tag 😊','Danke 🙈 Du weißt, wie man jemandem den Tag versüßt.','Hey, das wäre mein Spruch gewesen!|Ich rede auch richtig gern mit dir.']],
+miss:['vermisse dich|vermisst|du fehlst mir|hast mir gefehlt',['Du hast mir auch gefehlt 🥺|Schön, dass du da bist. Was gibt’s Neues?#day','Geht mir genauso. Erzähl mir alles!#day']],
+bye:['tschüss|tschüs|ciao|auf wiedersehen|bis morgen|bis bald|bis später|gute nacht|muss los|muss gehen|gehe schlafen|geh schlafen'],
+gnum:['zahl raten|zahlenraten|errate die zahl|zahlenspiel|rate die zahl'],
+grps:['schere stein papier|stein schere papier|stein papier schere|schere stein|schnick schnack schnuck|schnickschnackschnuck'],
+griddle:['rätsel*'],
+joke:['witz*|bring mich zum lachen|etwas lustiges|was lustiges',['Ich habe meiner Katze gesagt, wir brauchen Grenzen.|Jetzt sitzt sie genau darauf 😹','Ein Programmierer soll Brot kaufen. Seine Frau sagt: „Wenn sie Eier haben, nimm zehn.“|Er kommt mit zehn Broten zurück. Es gab ja Eier 😂','Ich mache Diät: keine Süßigkeiten nach sechs.|Deshalb ist 17:58 Uhr bei mir immer sehr viel los 🍰','„Herr Doktor, ich kann in die Zukunft sehen!“|„Seit wann?“|„Seit nächstem Dienstag“ 😄']],
+story:['geschichte*|erzähl mir was|erzähl mir etwas|erzähl was|märchen',['Einmal habe ich in einem Café in Lwiw ein altes Paar gezeichnet, und sie haben es gemerkt…|…und angefangen zu posieren 😄|Dann wollte der Opa mehr Haare. Er hat mehr Haare bekommen.','Mavka ist mal über eine noch nasse Zeichnung gelaufen.|Ich habe fast geweint, aber der Kunde meinte: „Oh, Spuren im Schnee, genial!“|Seitdem verlangt sie ihr Honorar in Fisch 🐾','Einmal bin ich in die falsche Straßenbahn gestiegen und einfach bis zur Endstation gefahren.|Dort war ein alter Obstgarten, alles in Blüte. Seitdem mag ich Umwege ein bisschen.|Hattest du auch mal so einen glücklichen Irrweg?#open']],
+play:['lass uns was spielen|lass uns etwas spielen|lass uns spielen|spielen wir|spiel mit mir|ein spiel|anderes spiel'],
+howru:['wie geht\'s|wie gehts|wie geht es dir|wie läuft\'s|wie läufts|wie war dein tag|wie ist dein tag|was geht|wie fühlst du dich|und dir',['Gut! Ich trinke Kaffee und tue so, als würde ich arbeiten 😄|Und dir?#day','Gemütlich. Mavka schläft auf meinen Skizzen, also habe ich offiziell Pause.|Wie ist dein Tag?#day','Ein bisschen müde, aber meine Laune ist gerade gestiegen 🙂|Wie geht’s dir{n}?#day']],
+doing:['was machst du|was tust du|was treibst du|was machst du gerade',['Ich zeichne einen Fuchs im Pullover. Er schaut verdächtig ernst 🦊|Und was machst du?#open','Ich suche seit zwanzig Minuten Musik aus. Hast du einen Tipp?#music','Ich warte auf den Wasserkocher und schreibe dir ☕|Und du?#open']],
+about:['von dir|wer bist du|wie heißt du|dein name|über dich',['Ich bin Solomiia, 24, aus Lwiw 🙂|Ich illustriere Kinderbücher, trinke zu viel Kaffee und wohne mit meiner Katze Mavka zusammen.|Und was machst du am liebsten?#hobby']],
+age:['wie alt bist du|dein alter',['Ich bin 24. Nach dem dritten Kaffee fühle ich mich allerdings wie hundert 😄']],
+from:['woher kommst du|wo wohnst du|wo lebst du|lwiw|lemberg',['Aus Lwiw 💙💛 Am schönsten ist es frühmorgens, wenn das Kopfsteinpflaster nass ist und noch niemand unterwegs.|Und woher kommst du?#city']],
+relationship:['hast du einen freund|sei meine freundin|meine freundin|bist du single|bist du vergeben'],
+jealous:['eifersüchtig|andere frau|anderes mädchen',['Ich? Eifersüchtig? Pff.|…na gut, vielleicht ein kleines bisschen 🙈']],
+tired:['müde|erschöpft|kaputt|ausgelaugt|ausgebrannt|schlecht geschlafen',['Oh. Dann mach eine kleine Pause: Tee, Decke und keine Heldentaten.|Was hat dich heute am meisten Kraft gekostet?#open','Ich umarme dich 🤍 Du musst nicht unterhaltsam sein, bleib einfach ein bisschen hier.']],
+badmood:['(?<!nicht )schlecht*|traurig|einsam|schlimm*|furchtbar|nicht gut|nicht so gut|schwerer tag|harter tag|weine|angst|gestresst|depress*|geht so',['Das tut mir leid 😔|Magst du erzählen, was passiert ist? Ich höre einfach zu.#vent','Ach{n}… ich umarme dich.|Hilft dir gerade eher Reden oder Ablenkung?#vent']],
+bored:['langweil*|mir ist langweilig|nichts zu tun',['Um die Langeweile kümmere ich mich! Wollen wir was spielen?#game','Idee: Ich erzähle einen Witz, und du bewertest ihn ehrlich. Deal?#joke']],
+goodmood:['gut|super|toll|prima|wunderbar|glücklich|großartig|klasse|fantastisch|bestens',['Oh, das höre ich gern! 😊|Was war heute das Schönste?#open','Schön! Gib mir ein bisschen von der Laune ab ✨','Juhu! Das macht mich auch gleich fröhlicher.']],
+okay:['okay|ganz okay|normal|nicht schlecht|passt schon|geht schon',['„Okay“ ist so ein geheimnisvolles Wort 🙂|Eher „gut“ oder eher „frag lieber nicht“?#open','Manchmal ist ein ruhiger Tag genau das Richtige.']],
+thanks:['danke*|dankeschön|vielen dank|merci',['Jederzeit 🤍','Sehr gern{n}!','Immer wieder gern 😉']],
+time:['wie spät|wie viel uhr|wieviel uhr|welcher tag|welches datum'],
+weather:['wetter|regen*|regnet|schnee*|schneit|zu heiß|kalt',['Ich bin für jedes Wetter, das zu Kakao am Fenster passt. Also für jedes 😄|Bist du eher Team Regen oder Team Sonne?#open']],
+cat:['katze*|kater|kätzchen|mavka|hund|hunde|welpe*|haustier*|tier|tiere',['Mavka sitzt direkt neben mir und tut so, als würden wir uns nicht kennen 🐈‍⬛|Hast du auch jemand Flauschigen?#pet']],
+coffee:['kaffee|tee|kakao',['Meine Schwäche ist Latte mit Zimt ☕|Und du, Kaffee oder Tee?#drink']],
+food:['essen|hunger*|pizza|sushi|frühstück|mittagessen|abendessen|nudeln|kuchen',['Vorsicht, jetzt will ich Warenyky mit Kirschen 🥟|Was ist dein Lieblingsessen?#food']],
+music:['musik|lied*|band|bands|konzert*|song*',['Beim Arbeiten höre ich gern Odyn v Kanoe, aber zum Putzen brauche ich etwas sehr Lautes 😄|Was hörst du so?#music']],
+movie:['film*|kino|serie*|anime|buch|bücher',['Ich liebe Geschichten, nach denen man kurz still ist. Und natürlich „Das wandelnde Schloss“.|Was empfiehlst du mir?#movie']],
+travel:['reise*|berge|meer|urlaub|karpaten|verreisen',['Ich würde sofort in die Karpaten fahren: Nebel, Tee aus der Thermoskanne, null Deadlines ⛰️|Und wohin würdest du?#travel']],
+work:['arbeit*|job|studium|studiere|uni|schule|prüfung*|chef*',['Kenne ich, meine Deadlines schauen mich auch vorwurfsvoll an 😅|Magst du, was du machst?#open']],
+advice:['rat|ratschlag|was soll ich tun|was soll ich machen|hilf mir',['Versuchen wir, es zu sortieren. Was beschäftigt dich daran am meisten?#vent']],
+ukraine:['ukraine|ukrainisch*',['Die Ukraine ist mein Zuhause 💙💛|Gibt es einen Ort, der sich für dich so anfühlt?#city']],
+laugh:['haha*|hehe*|hihi*|lol|lustig|witzig',['Juhu, das zähle ich als Sieg 😄','Hihi, ich mag es, wenn du Spaß hast.']],
+yes:['ja|jo|jep|klar|gern|gerne|na klar|natürlich|ok|nochmal|noch mal|noch eins',['Abgemacht 😊','Schön! Erzähl mir ein bisschen mehr.#open']],
+no:['nein|nee|nö|nicht jetzt|lieber nicht|genug',['Alles klar, kein Druck 🙂','Okay! Dann such du das Thema aus.']],
+greet:['hallo|hi|hey|guten morgen|guten tag|guten abend|moin|servus|grüß dich',['Hey{n}! 😊|Wie geht’s dir heute?#day','Oh, hallo! Ich habe gerade an dich gedacht.|Was gibt’s Neues?#day','Huhu 👋 Wie läuft dein Tag?#day']]
+};
+RULES.forEach(r=>{ const [p,replies]=RULES_DE[r.id]; r.de=p; if(replies) r.r.de=replies; });
+
+const ANSWERS_DE={
+ day:['Verstehe 🙂 Danke, dass du es mir erzählst.','Klingt nach einem ganz schön vollen Tag.'],
+ open:['Spannend! Davon würde ich gern mehr hören.','Oh, jetzt habe ich es genau vor Augen 😄','Mm, das verstehe ich.'],
+ vent:['Danke, dass du mir das erzählst. Das klingt wirklich schwer.|Du musst heute nicht alles lösen.','Ich höre dich. Es ist verständlich, dass du dich so fühlst 🤍'],
+ hobby:['„{x}“? Oh, das gefällt mir!|Was magst du daran am meisten?#open'],
+ food:['„{x}“… toll, jetzt habe ich Hunger 😄','„{x}“ ist eine würdige Wahl. Kommt auf unsere imaginäre Speisekarte 📝'],
+ music:['„{x}“? Gute Wahl 🎧|Eher für die Laune oder für Ruhe im Kopf?#open'],
+ movie:['„{x}“, notiert! Ich bringe Popcorn mit, du die Spoiler 🍿'],
+ travel:['„{x}“… In Gedanken packe ich schon 🎒|Eher eine Reise für Ruhe oder für Abenteuer?#open'],
+ pet:['Oh, schön! Mavka lässt ein zurückhaltendes „Miau“ ausrichten 🐾'],
+ city:['Oh, das merke ich mir! Was magst du dort besonders?#open'],
+ drink:['„{x}“, kommt sofort ☕ Und ein Stück Kuchen für uns beide.'],
+ dream:['Ein schöner Traum ✨|Was wäre der kleinste Schritt, den du diese Woche machen könntest?#open']
+};
+for(const k in ANSWERS_DE) ANSWERS[k].de=ANSWERS_DE[k];
+const STARTERS_DE={hobby:'Übrigens, was machst du am liebsten, wenn niemand etwas von dir will?',music:'Sag mal, welche Musik läuft bei dir gerade in Dauerschleife?',food:'Wichtige Frage: Was ist dein Lieblingsessen?',travel:'Wenn du morgen irgendwo aufwachen könntest, wo wäre das?',movie:'Kannst du mir einen Film für heute Abend empfehlen?',dream:'Gibt es einen Traum, von dem du selten erzählst?',pet:'Katzen oder Hunde? Überleg gut, Mavka liest mit 😼',city:'Aus welcher Stadt kommst du?'};
+STARTERS.forEach(s=>s.de=STARTERS_DE[s.k]);
+const FALLBACK_DE={
+ q:['Hmm, gute Frage. Ehrlich gesagt weiß ich es nicht 🙂 Was denkst du?#open','Da müsste ich nachdenken. Warum fragst du?#open','Darauf habe ich keine kluge Antwort. Nur eine alberne 😄'],
+ long:['Danke, dass du mir das so ausführlich erzählst. Ich lese genau mit 🤍|Was davon ist dir am wichtigsten?#open'],
+ any:['Ich bin nicht sicher, ob ich das verstanden habe. Kannst du es anders sagen?#open','Mm, interessant. Und was war dann?#open','Das kommt unerwartet 🙂 Erzählst du mir mehr?#open','Ich verstehe… glaube ich 😄'],
+ emoji:['😊','Hihi, und in Worten? 😄','🤍'],
+ repeat:['Das schreibst du schon zum zweiten Mal 😄 Testest du, ob ich aufpasse?']
+};
+for(const k in FALLBACK_DE) FALLBACK[k].de=FALLBACK_DE[k];
+
+/* ================= STATE ================= */
+const LANGS=['uk','en','de'];
+const tr=(l,uk,en,de)=>l==='uk'?uk:l==='de'?de:en;
+const KEY = 'solomiia-chat-v1';
+const fresh = () => ({lang:'uk',dark:matchMedia('(prefers-color-scheme:dark)').matches,sound:true,initiative:true,
+  msgs:[],facts:{},love:8,pending:null,game:null,lastGame:'num',recent:{},asked:[],last:0,nudges:0});
+let S = fresh();
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.msgs)) S = {...S,...o}; } catch {}
+if (!LANGS.includes(S.lang)) S.lang = 'uk';
+if (S.game && !S.game.type) S.game.type = 'num';
+function save(){ S.msgs = S.msgs.slice(-300); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+
+/* ================= ENGINE ================= */
+const rnd = n => Math.floor(Math.random()*n);
+const norm = t => ' ' + t.toLowerCase().replace(/[’ʼ`‘]/g,"'").replace(/[^\p{L}\p{N}']+/gu,' ').replace(/(\p{L})\1{2,}/gu,'$1').trim() + ' ';
+const compile = p => new RegExp(' (?:' + p.replace(/\*/g,"[\\p{L}']*") + ')(?= )','u');
+RULES.forEach(r => { r.re={}; LANGS.forEach(l => r.re[l]=compile(r[l])); });
+const rule = id => RULES.find(r => r.id === id);
+
+function pick(key, arr){
+  let used = S.recent[key] || [];
+  if (used.length >= arr.length) used = arr.length > 1 ? used.slice(-1) : [];
+  const free = arr.map((_,i) => i).filter(i => !used.includes(i));
+  const i = free[rnd(free.length)];
+  S.recent[key] = [...used,i];
+  return arr[i];
+}
+function vocative(n){
+  const ex = {'Ігор':'Ігорю','Ілля':'Ілле','Олег':'Олеже','Любов':'Любове'};
+  if (ex[n]) return ex[n];
+  if (!/[а-яіїєґ]$/i.test(n)) return n;
+  if (/ія$/.test(n)) return n.slice(0,-1)+'є';
+  if (/а$/.test(n)) return n.slice(0,-1)+'о';
+  if (/[яйь]$/.test(n)) return n.slice(0,-1)+'ю';
+  if (/ко$/.test(n)) return n.slice(0,-1)+'у';
+  if (/о$/.test(n)) return n.slice(0,-1)+'е';
+  if (/к$/.test(n)) return n+'у';
+  return /[бвгґджзклмнпрстфхцчшщ]$/.test(n) ? n+'е' : n;
+}
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1).toLowerCase();
+const fill = (t,l,x='') => t.replace(/\{n\}/g,() => S.facts.name ? ', '+(l==='uk'?vocative(S.facts.name):S.facts.name) : '').replace(/\{x\}/g,() => x);
+const addLove = n => { S.love = Math.max(0,Math.min(100,S.love+n)); };
+const level = () => S.love<25?0:S.love<50?1:S.love<78?2:3;
+const locale = (l=S.lang) => ({uk:'uk-UA',en:'en-GB',de:'de-DE'})[l];
+
+const FN = {
+  memory(l){
+    const f=S.facts, a=[];
+    const names=tr(l,
+      {hobby:'Захоплення',food:'Улюблена страва',music:'Музика',movie:'Твоя порада для перегляду',travel:'Місце мрії',city:'Місто',drink:'Напій',dream:'Мрія'},
+      {hobby:'Hobby',food:'Favourite dish',music:'Music',movie:'Your movie pick',travel:'Dream place',city:'City',drink:'Drink',dream:'Dream'},
+      {hobby:'Hobby',food:'Lieblingsessen',music:'Musik',movie:'Dein Filmtipp',travel:'Traumziel',city:'Stadt',drink:'Getränk',dream:'Traum'});
+    if(f.name) a.push(tr(l,'Тебе звати ','Your name is ','Du heißt ')+f.name);
+    for(const k in names) if(f[k]) a.push(`${names[k]}: ${f[k]}`);
+    if(!a.length) return tr(l,'Поки що зовсім мало. Виправмо це! Як тебе звати?#name','Very little so far. Let’s fix that! What’s your name?#name','Bisher sehr wenig. Das ändern wir! Wie heißt du?#name');
+    return tr(l,'Звісно пам’ятаю 😌|','Of course I remember 😌|','Natürlich weiß ich das noch 😌|')+a.join('\n')+
+      (f.name?'':tr(l,'|А от імені ще не знаю. Як тебе звати?#name','|I still don’t know your name, though. What is it?#name','|Nur deinen Namen kenne ich noch nicht. Wie heißt du?#name'));
+  },
+  love(l){
+    const v=level();
+    if(v===0) return tr(l,'Ой… це так швидко 🙈|Мені дуже приємно. Давай спершу краще пізнаємо одне одного?','Oh… that’s fast 🙈|I’m flattered. Let’s get to know each other first?','Oh… das geht aber schnell 🙈|Das freut mich sehr. Wollen wir uns erst besser kennenlernen?');
+    if(v===1) return tr(l,'У мене аж серце підстрибнуло ☺️|Ти мені теж подобаєшся.','My heart just skipped ☺️|I like you too.','Mein Herz hat gerade einen Sprung gemacht ☺️|Ich mag dich auch.');
+    return pick('love'+l,tr(l,['І я тебе люблю{n} ❤️','Скажи ще раз. Я вдам, що не розчула 🥰','Ти моє тепле місце в цьому чаті ❤️'],['I love you too{n} ❤️','Say it again. I’ll pretend I didn’t hear 🥰','You’re my warm place in this chat ❤️'],['Ich liebe dich auch{n} ❤️','Sag das nochmal. Ich tue so, als hätte ich es nicht gehört 🥰','Du bist mein warmer Ort in diesem Chat ❤️']));
+  },
+  relation(l){
+    return level()<2
+      ?tr(l,'Хлопця немає, є тільки кицька з характером 😄|А щодо нас… побачимо. Мені подобається, як ми спілкуємось.','No boyfriend, just a cat with an attitude 😄|As for us… we’ll see. I like how we talk.','Kein Freund, nur eine Katze mit Charakter 😄|Und was uns angeht… mal sehen. Ich mag, wie wir reden.')
+      :tr(l,'Мені здається, у цьому чаті ми вже трішки разом ❤️','I think in this chat we’re already a little bit together ❤️','Ich glaube, in diesem Chat sind wir schon ein kleines bisschen zusammen ❤️');
+  },
+  bye(l){
+    const h=new Date().getHours(), night=h>=21||h<5;
+    return pick('bye'+night+l,night
+      ?tr(l,['Солодких снів{n} 🌙|Напиши, як прокинешся.','На добраніч! Мавка вже теж спить 😴'],['Sweet dreams{n} 🌙|Text me when you wake up.','Good night! Mavka is asleep already too 😴'],['Träum schön{n} 🌙|Schreib mir, wenn du wach bist.','Gute Nacht! Mavka schläft auch schon 😴'])
+      :tr(l,['Бувай{n}! Повертайся швидше 🤍','До зв’язку! Гарного тобі дня ☀️'],['Bye{n}! Come back soon 🤍','Talk soon! Have a lovely day ☀️'],['Tschüss{n}! Komm bald wieder 🤍','Bis bald! Hab einen schönen Tag ☀️']));
+  },
+  time(l){
+    const d=new Date().toLocaleString(locale(l),{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+    return tr(l,'Зараз ','It’s ','Es ist ')+d+' ⏰';
+  },
+  menu(l){ S.game=null; return tr(l,'О, давай! 😏|У що зіграємо: вгадай число, камінь-ножиці-папір чи загадки?#pick','Oh, let’s go! 😏|What shall we play: guess the number, rock paper scissors, or riddles?#pick','Oh ja, los! 😏|Was spielen wir: Zahl raten, Schere-Stein-Papier oder Rätsel?#pick'); },
+  num(l){
+    S.lastGame='num'; S.game={type:'num',n:1+rnd(10),tries:0};
+    return tr(l,'Я загадала число від 1 до 10 🤫|Вгадуй!','I’m thinking of a number from 1 to 10 🤫|Guess!','Ich denke an eine Zahl von 1 bis 10 🤫|Rate mal!');
+  },
+  rps(l){
+    S.lastGame='rps'; S.game={type:'rps',me:0,you:0};
+    return tr(l,'Граємо до трьох перемог. Чур, не підглядати 😼|Камінь, ножиці чи папір?','First to three wins. No peeking 😼|Rock, paper or scissors?','Wer zuerst drei Punkte hat, gewinnt. Nicht schummeln 😼|Schere, Stein oder Papier?');
+  },
+  riddle(l){
+    const i=pick('riddle'+l,RIDDLES[l].map((_,k)=>k));
+    S.lastGame='riddle'; S.game={type:'riddle',i,l,tries:0};
+    return tr(l,'Слухай уважно 🧐|','Listen carefully 🧐|','Hör gut zu 🧐|')+RIDDLES[l][i].q;
+  }
+};
+function runRule(r,l){ if(r.aff) addLove(r.aff); return {text:r.fn?FN[r.fn](l):pick(r.id+l,r.r[l]),mood:r.mood,id:r.id}; }
+
+/* ================= GAMES =================
+   Returns a reply, or null when the user changed the subject */
+const GAME_RULES=['gnum','grps','griddle','play'];
+const MOVES=[
+  {e:'✊',re:/ (камінь|каменюка|rock|stone|stein) |✊|🪨/u,uk:'Камінь',en:'Rock',de:'Stein'},
+  {e:'✌️',re:/ (ножиці|ножиц|scissors|schere) |✌|✂/u,uk:'Ножиці',en:'Scissors',de:'Schere'},
+  {e:'✋',re:/ (папір|бумага|paper|papier) |✋|📄/u,uk:'Папір',en:'Paper',de:'Papier'}
+];                                              // each move beats the next one
+function playGame(raw,n,hits,l){
+  const g=S.game, T=(uk,en,de)=>tr(l,uk,en,de), reply=(text,mood='think')=>({text,mood});
+  if(/ (стоп|досить|stop|quit|enough|stopp|genug|aufhören) /.test(n)||hits.some(h=>h.id==='no')){
+    S.game=null; return reply(T('Добре, гру закінчено. Нічия 😄','Okay, game over. We’ll call it a draw 😄','Okay, Spiel vorbei. Sagen wir unentschieden 😄'),'smile');
+  }
+  const leaving=hits.some(h=>!h.short||GAME_RULES.includes(h.id));
+
+  if(g.type==='num'){
+    const num=raw.match(/\d+/);
+    if(num){
+      const v=+num[0]; g.tries++;
+      if(v===g.n){ S.game=null; addLove(3); return reply(T(`Так! Це ${v}! 🎉 Спроб: ${g.tries}.|Ще раз?#again`,`Yes! It’s ${v}! 🎉 Tries: ${g.tries}.|Again?#again`,`Ja! Es ist die ${v}! 🎉 Versuche: ${g.tries}.|Nochmal?#again`),'laugh'); }
+      return reply(v<g.n?T('Більше ⬆️','Higher ⬆️','Höher ⬆️'):T('Менше ⬇️','Lower ⬇️','Niedriger ⬇️'));
+    }
+    if(leaving){ S.game=null; return null; }
+    return reply(T('Хитро, але мені потрібне число від 1 до 10 😏','Sneaky, but I need a number from 1 to 10 😏','Schlau, aber ich brauche eine Zahl von 1 bis 10 😏'));
+  }
+
+  if(g.type==='rps'){
+    const text=n+raw, found=MOVES.map((m,i)=>m.re.test(text)?i:-1).filter(i=>i>=0);
+    if(found.length!==1){
+      if(leaving){ S.game=null; return null; }
+      return reply(T('Обери щось одне: камінь, ножиці чи папір 😏','Pick just one: rock, paper or scissors 😏','Nimm genau eins: Schere, Stein oder Papier 😏'));
+    }
+    const you=found[0], her=rnd(3), show=T('Раз, два, три… ','One, two, three… ','Eins, zwei, drei… ')+MOVES[her][l]+' '+MOVES[her].e;
+    if(you===her) return reply(show+T('|Однаково! Ми думаємо в унісон 😄 Ще раз!','|Same! We think alike 😄 Go again!','|Gleich! Wir denken ähnlich 😄 Nochmal!'),'surprised');
+    const won=(you+1)%3===her; if(won) g.you++; else g.me++;
+    const score=T(`Рахунок: ти ${g.you}, я ${g.me}.`,`Score: you ${g.you}, me ${g.me}.`,`Stand: du ${g.you}, ich ${g.me}.`);
+    if(g.you===3||g.me===3){
+      S.game=null; addLove(3);
+      return won
+        ?reply(`${show}|${score}|`+T('Твоя перемога! 🏆 Реванш?#again','You win the match! 🏆 Rematch?#again','Du hast gewonnen! 🏆 Revanche?#again'),'surprised')
+        :reply(`${show}|${score}|`+T('Я перемогла! 💃 Хочеш відігратися?#again','I win the match! 💃 Want a rematch?#again','Ich habe gewonnen! 💃 Willst du eine Revanche?#again'),'laugh');
+    }
+    return won?reply(`${show}|`+T('Ех, твоє очко! ','Argh, your point! ','Mist, dein Punkt! ')+score,'surprised')
+      :reply(`${show}|`+T('Ха, очко моє! ','Ha, my point! ','Ha, mein Punkt! ')+score,'laugh');
+  }
+
+  /* riddle */
+  const r=RIDDLES[g.l]?.[g.i];
+  if(!r){ S.game=null; return null; }
+  if(compile(r.a).test(n)){
+    S.game=null; addLove(4);
+    return reply(T(`Правильно, це ${r.s}! 🎉 Я вражена.|Ще одну?#again`,`Correct, it’s ${r.s}! 🎉 I’m impressed.|Another one?#again`,`Richtig, es ist ${r.s}! 🎉 Ich bin beeindruckt.|Noch eins?#again`),'laugh');
+  }
+  if(/ (здаюся|здаюсь|не знаю|give up|don't know|dont know|no idea|gebe auf|geb auf|aufgeben|weiß nicht|weiß es nicht|keine ahnung) /.test(n)){
+    S.game=null; return reply(T(`Це ${r.s} 😉|Спробуємо іншу?#again`,`It’s ${r.s} 😉|Try another one?#again`,`Es ist ${r.s} 😉|Noch ein anderes?#again`),'smile');
+  }
+  if(/ (підказк\p{L}*|підкажи|hint|clue|tipp|hinweis) /u.test(n)) return reply(T('Гаразд, підказка: ','Okay, a hint: ','Okay, ein Tipp: ')+r.h);
+  if(hits.some(h=>GAME_RULES.includes(h.id))||n.trim().split(' ').length>5){ S.game=null; return null; }
+  g.tries++;
+  if(g.tries>=4){ S.game=null; return reply(T(`Майже! Правильна відповідь: ${r.s} 🤍|Ще одну?#again`,`So close! The answer is ${r.s} 🤍|Another one?#again`,`Knapp! Die Lösung ist ${r.s} 🤍|Noch eins?#again`),'smile'); }
+  if(g.tries===2) return reply(T('Ще ні. Ось підказка: ','Not yet. Here’s a hint: ','Noch nicht. Hier ein Tipp: ')+r.h);
+  return reply(T('Ні, але думка цікава 🤔 Спробуй ще!','Nope, but I like the idea 🤔 Try again!','Nein, aber die Idee gefällt mir 🤔 Versuch’s nochmal!'));
+}
+
+function starter(l){
+  let pool=STARTERS.filter(s => !S.asked.includes(s.k) && !S.facts[s.k]);
+  if(!S.facts.name && !S.asked.includes('name')){ S.asked.push('name'); return tr(l,'Слухай, а як тебе звати?#name','Hey, what’s your name?#name','Sag mal, wie heißt du eigentlich?#name'); }
+  if(!pool.length){ S.asked=['name']; pool=STARTERS.filter(s=>!S.facts[s.k]); }
+  if(!pool.length) return tr(l,'А що хорошого сталося за останні дні?#open','What’s something good that happened lately?#open','Was ist in letzter Zeit Schönes passiert?#open');
+  const s=pool[rnd(pool.length)]; S.asked.push(s.k); return s[l]+'#'+s.k;
+}
+function cleanAnswer(t){
+  return t.replace(/[|#]/g,' ').trim()
+    .replace(/^(?:ну|well|oh|о|also|naja)[, ]+/i,'')
+    .replace(/^(?:я (?:дуже )?(?:люблю|обожнюю|слухаю|мрію про|з|із)|мені подобається|моя улюблена страва|i (?:really )?(?:love|like|enjoy|listen to|dream of)|i['’]?m from|my favou?rite(?: \w+)? is|ich (?:mag|liebe|höre|komme aus|träume von)(?: gerne?| am liebsten)?|am liebsten|mein lieblings\p{L}+ ist|aus)\s+/iu,'')
+    .replace(/[.!?…,\s]+$/,'').slice(0,60);
+}
+function findName(t,pending){
+  t=t.replace(/[’ʼ`]/g,"'");
+  let m=t.match(/(?:мене (?:звати|звуть)|моє ім'я|my name is|my name's|call me|ich heiße|mein name ist|nenn mich)\s*[—:-]?\s*([\p{L}'-]{2,20})/iu);
+  if(!m && pending && !/^\s*(?:не|ні|no|not|why|what|хто|що|навіщо|чому|nein|nicht|warum|wieso|was|wer)(?:\s|$)/i.test(t)){
+    const s=t.replace(/^(?:я|i am|i'm|it's|це|ich bin|ich)\s*[—-]?\s+/i,'');
+    if(s.trim().split(/\s+/).length<=2) m=s.match(/([\p{L}'-]{2,20})/u);
+  }
+  return m && cap(m[1]);
+}
+function guessLang(raw,n,ui){
+  if(/[а-яіїєґ]/i.test(raw)) return 'uk';
+  if(/[äöüß]/i.test(raw)||/ (ich|und|nicht|ist|das|der|die|mein|meine|wir|ein|eine) /.test(n)) return 'de';
+  if(/ (i|the|and|is|my|you|it|was|to|a) /.test(n)) return 'en';
+  return ui;
+}
+function respond(raw){
+  const n=norm(raw), words=n.trim()?n.trim().split(' '):[], ui=S.lang;
+  const find=k=>RULES.filter(r=>(!r.short||words.length<=3)&&r.re[k].test(n));
+  let l=ui, hits=find(ui);
+  if(!hits.length){
+    const guess=guessLang(raw,n,ui);
+    for(const k of new Set([guess,...LANGS])){ hits=find(k); if(hits.length){ l=k; break; } }
+    if(!hits.length && words.length>2) l=guess;
+  }
+  const has=(...ids)=>hits.some(h=>ids.includes(h.id));
+  const pend=S.pending; S.pending=null;
+  const prev=S.msgs.filter(m=>m.me).slice(-2);
+  let out;
+
+  if(hits[0]?.strong){ S.game=null; out=runRule(hits[0],l); }
+  else if(S.game) out=playGame(raw,n,hits,S.game.type==='riddle'?S.game.l:ui);
+
+  /* choosing a game */
+  if(!out && pend==='pick' && !has('gnum','grps','griddle')){
+    const type=/ (1|числ\p{L}*|number|перш\p{L}*|first|zahl\p{L}*|erste\p{L}*) /u.test(n)?'num'
+      :/ (2|кам\p{L}*|ножиц\p{L}*|папір|rock|paper|scissors|друг\p{L}*|second|stein|schere|papier|zweite\p{L}*) /u.test(n)?'rps'
+      :/ (3|трет\p{L}*|third|dritte\p{L}*) /u.test(n)?'riddle'
+      :has('yes')||/ (будь що|байдуже|сама обери|any|anything|you choose|you pick|egal|such du aus|entscheide du) /.test(n)?['num','rps','riddle'][rnd(3)]:null;
+    if(type) out={text:FN[type](l),mood:'laugh'};
+  }
+  if(!out && ['game','again','joke'].includes(pend) && has('yes','no')){
+    if(has('no')) out=runRule(rule('no'),l);
+    else if(pend==='again') out={text:FN[['num','rps','riddle'].includes(S.lastGame)?S.lastGame:'num'](l),mood:'laugh'};
+    else out=runRule(rule(pend==='game'?'play':'joke'),l);
+  }
+
+  /* names */
+  if(!out){
+    const name=findName(raw,pend==='name'&&!hits.length&&!raw.includes('?'));
+    if(name){
+      S.facts.name=name; addLove(3);
+      out={mood:'smile',text:tr(l,'Дуже приємно{n} 😊|Гарне ім’я. Як минає твій день?#day','Lovely to meet you{n} 😊|I like your name. How’s your day going?#day','Freut mich sehr{n} 😊|Schöner Name. Wie läuft dein Tag?#day')};
+    }
+  }
+  if(!out && pend==='name' && hits.length===1 && has('greet'))
+    out={mood:'smile',text:tr(l,'Привіт-привіт! 👋|То як мені тебе називати?#name','Hi hi! 👋|So what should I call you?#name','Hallöchen! 👋|Und wie darf ich dich nennen?#name')};
+
+  /* answers to her questions */
+  if(!out && pend && ANSWERS[pend] && !raw.includes('?') && words.length &&
+     !has('greet','no','joke','story','play','gnum','grps','griddle','love','compliment','thanks','remember','sorry','kiss','bot')){
+    const emotional=hits.find(h=>['tired','badmood','goodmood','okay'].includes(h.id));
+    if(emotional && ['day','open'].includes(pend)) out=runRule(emotional,l);
+    else {
+      const x=cleanAnswer(raw), keep=!['day','open','vent','pet'].includes(pend);
+      if(keep && x && !/^(не знаю|i don['’]?t know|нічого|nothing|(ich )?weiß (ich )?nicht|keine ahnung|nichts)$/i.test(x)) S.facts[pend]=x;
+      addLove(2);
+      out={mood:pend==='vent'?'sad':'smile',text:fill(pick('a'+pend+l,ANSWERS[pend][l]),l,x)};
+      if(!/#\w+$/.test(out.text) && pend!=='vent' && Math.random()<.55) out.text+='|'+starter(l);
+    }
+  }
+  if(!out && prev.length===2 && words.length && norm(prev[0].t)===n &&
+     !has('joke','story','play','gnum','grps','griddle','kiss','love','yes','no')) out={mood:'laugh',text:FALLBACK.repeat[l][0]};
+
+  /* topics */
+  if(!out && hits.length){
+    const main=hits.find(h=>h.id!=='greet')||hits[0]; out=runRule(main,l);
+    if(main.id!=='greet'&&has('greet')) out.text=tr(l,'Привіт{n}! 😊|','Hey{n}! 😊|','Hey{n}! 😊|')+out.text;
+    if(['thanks','okay','no','yes'].includes(main.id)&&!/#\w+$/.test(out.text)&&Math.random()<.4) out.text+='|'+starter(l);
+  }
+  if(!out){
+    if(!words.length){
+      if(/[❤💕💖😘🥰😍💋]/u.test(raw)){ addLove(2); out={mood:'love',text:tr(l,'І тобі ❤️','Right back at you ❤️','Für dich auch ❤️')}; }
+      else out={mood:'smile',text:pick('e'+l,FALLBACK.emoji[l])};
+    } else {
+      const k=raw.includes('?')?'q':words.length>18?'long':'any'; addLove(1);
+      out={mood:'think',text:pick(k+l,FALLBACK[k][l])};
+      if(!out.text.includes('#')) out.text+='|'+starter(l);
+    }
+  }
+  return prepare(out,l);
+}
+function prepare(o,l){
+  const m=o.text.match(/#(\w+)$/); S.pending=m?m[1]:null;
+  return {parts:fill(o.text.replace(/#\w+$/,''),l).split('|'),mood:o.mood||'smile'};
+}
+
+/* ================= FACE ================= */
+const stage=$('stage'), root=document.documentElement;
+const CLOSED='M181 269Q191 263 200 267Q209 263 219 269Q210 281 200 281Q190 281 181 269Z';
+const OPEN='M176 265Q200 271 224 265Q219 296 200 296Q181 296 176 265Z';
+const TALK='M184 268Q200 264 216 268Q213 287 200 287Q187 287 184 268Z';
+const MOUTH={
+  smile:[CLOSED,'M179 268Q200 279 221 268'],
+  love:[CLOSED,'M178 267Q200 281 222 267'],
+  shy:['M186 270Q193 265 200 268Q207 265 214 270Q208 279 200 279Q192 279 186 270Z','M184 269Q200 277 216 269'],
+  think:['M187 271Q194 266 201 269Q208 266 214 269Q208 279 200 279Q192 279 187 271Z','M187 272Q201 272 215 267'],
+  sad:['M184 276Q192 267 200 270Q208 267 216 276Q208 282 200 281Q192 282 184 276Z','M182 278Q200 268 218 278'],
+  angry:['M185 273Q193 267 200 269Q207 267 215 273Q207 280 200 280Q193 280 185 273Z','M184 274Q200 271 216 274'],
+  laugh:[OPEN,'',1],
+  surprised:['M190 274Q200 260 210 274Q210 291 200 291Q190 291 190 274Z','',1]
+};
+let mood='smile', moodTimer, talkTimer;
+
+function drawMouth([shape,line,open]){
+  $('mouth').setAttribute('d',shape);
+  $('mouth').setAttribute('fill',open?'#8b2940':'#d95b70');
+  $('mouthClip').setAttribute('d',open?shape:'');
+  $('lip').setAttribute('d',line);
+}
+function setMood(m){
+  mood=MOUTH[m]?m:'smile';
+  stage.dataset.mood=mood;
+  drawMouth(MOUTH[mood]);
+  clearTimeout(moodTimer);
+  if(mood!=='smile') moodTimer=setTimeout(()=>setMood('smile'),14000);
+}
+function talk(text){
+  clearInterval(talkTimer);
+  let n=Math.min(16,Math.max(4,Math.round(text.length/5)));
+  talkTimer=setInterval(()=>{
+    if(--n<=0){ clearInterval(talkTimer); drawMouth(MOUTH[mood]); return; }
+    drawMouth(n%2?[TALK,'',1]:MOUTH[mood]);
+  },120);
+}
+(function blink(){
+  setTimeout(()=>{
+    stage.classList.add('blink');
+    setTimeout(()=>stage.classList.remove('blink'),130);
+    blink();
+  },2200+rnd(3600));
+})();
+addEventListener('pointermove',e=>{
+  const b=$('girl').getBoundingClientRect();
+  const dx=e.clientX-(b.left+b.width/2), dy=e.clientY-(b.top+b.height*.32), d=Math.hypot(dx,dy)||1;
+  const k=Math.min(1,d/200);
+  stage.style.setProperty('--gx',(dx/d*4*k).toFixed(1)+'px');
+  stage.style.setProperty('--gy',(dy/d*3*k).toFixed(1)+'px');
+});
+function hearts(){
+  for(let i=0;i<6;i++) setTimeout(()=>{
+    const h=document.createElement('span');
+    h.className='heart'; h.textContent=['❤️','💗','💕'][rnd(3)];
+    h.style.left=22+rnd(54)+'%'; h.setAttribute('aria-hidden','true');
+    stage.append(h); setTimeout(()=>h.remove(),2600);
+  },i*170);
+}
+
+/* ================= RENDER ================= */
+const log=$('log');
+let lastDay='';
+
+function dayLabel(at){
+  const d=new Date(at), y=new Date(); y.setDate(y.getDate()-1);
+  if(d.toDateString()===new Date().toDateString()) return UI[S.lang].today;
+  if(d.toDateString()===y.toDateString()) return UI[S.lang].yesterday;
+  return d.toLocaleDateString(locale(),{day:'numeric',month:'long'});
+}
+function addReaction(el,emoji){
+  const r=document.createElement('span'); r.className='react'; r.textContent=emoji; el.append(r);
+}
+/* Kept outside the messages so DOM nodes never reach localStorage */
+const nodes=new WeakMap();
+function draw(m,isNew){
+  const day=new Date(m.at).toDateString();
+  if(day!==lastDay){
+    lastDay=day;
+    const d=document.createElement('div'); d.className='day'; d.textContent=dayLabel(m.at); log.append(d);
+  }
+  const el=document.createElement('div'), meta=document.createElement('span');
+  el.className='msg '+(m.me?'me':'her')+(isNew?' new':'');
+  el.textContent=m.t;
+  meta.className='meta';
+  meta.textContent=new Date(m.at).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})+(m.me?(m.seen?' ✓✓':' ✓'):'');
+  el.append(meta);
+  if(m.re) addReaction(el,m.re);
+  log.append(el); nodes.set(m,el);
+}
+const scroll=()=>{ log.scrollTop=log.scrollHeight; };
+function push(t,me){
+  const m={t,at:Date.now()}; if(me) m.me=1;
+  S.msgs.push(m); S.last=m.at;
+  draw(m,true); save(); scroll();
+}
+function renderLog(){
+  log.textContent=''; lastDay='';
+  S.msgs.forEach(m=>draw(m,false));
+  scroll();
+}
+function renderChips(){
+  const box=$('chips'), l=S.lang; box.textContent='';
+  const topic=S.game?S.game.type:['game','joke'].includes(S.pending)?'yesno':S.pending;
+  let list=CHIPS[topic]?.[l];
+  if(!list) list=S.pending==='name'?[]:[...UI[l].chips].sort(()=>Math.random()-.5).slice(0,5);
+  list.forEach(t=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=t;
+    b.onclick=()=>send(t); box.append(b);
+  });
+  box.scrollLeft=0;
+}
+function renderBond(){
+  $('bondText').textContent='❤ '+UI[S.lang].levels[level()];
+  $('bondBar').style.width=S.love+'%';
+}
+function setTyping(on){
+  $('typing').hidden=!on;
+  $('status').textContent=UI[S.lang][on?'typing':'online'];
+  if(on) scroll();
+}
+function applyTime(){
+  const h=new Date().getHours();
+  root.dataset.time=h<5||h>=22?'night':h<11?'morning':h<18?'day':'evening';
+}
+function applyUI(){
+  const u=UI[S.lang];
+  root.lang=S.lang; root.dataset.theme=S.dark?'dark':'light';
+  document.title=u.name; $('metaDesc').content=u.desc;
+  $('herName').textContent=u.name;
+  $('girl').setAttribute('aria-label',u.name);
+  $('input').placeholder=u.ph; $('input').setAttribute('aria-label',u.ph);
+  $('sendBtn').setAttribute('aria-label',u.send);
+  $('setBtn').setAttribute('aria-label',u.settings);
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===S.lang));
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=u[e.dataset.t]);
+  $('langSel').value=S.lang; $('darkChk').checked=S.dark;
+  $('soundChk').checked=S.sound; $('initChk').checked=S.initiative;
+  setTyping(!$('typing').hidden);
+  applyTime(); renderBond(); renderChips();
+}
+
+/* ================= SOUND ================= */
+let audio;
+function blip(){
+  if(!S.sound||!audio) return;
+  try{
+    const t=audio.currentTime, o=audio.createOscillator(), g=audio.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(620,t); o.frequency.exponentialRampToValueAtTime(880,t+.09);
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.07,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t+.24);
+  }catch{}
+}
+/* Browsers only allow sound after a user gesture */
+addEventListener('pointerdown',()=>{
+  const A=window.AudioContext||window.webkitAudioContext;
+  if(A&&!audio) try{ audio=new A(); }catch{}
+  audio?.resume?.();
+});
+
+/* ================= CONVERSATION LOOP ================= */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let buffer=[], busy=false, epoch=0;
+
+async function say(reply,my){
+  for(let i=0;i<reply.parts.length;i++){
+    const text=reply.parts[i].trim(); if(!text) continue;
+    if(i) await wait(250+rnd(350));
+    if(my!==epoch) return;
+    setTyping(true);
+    await wait(Math.min(3600,550+text.length*32+rnd(450)));
+    if(my!==epoch) return;
+    setTyping(false);
+    setMood(reply.mood);
+    push(text); talk(text); blip();
+  }
+}
+async function pump(){
+  if(busy) return;
+  busy=true; const my=epoch;
+  while(buffer.length){
+    await wait(700+rnd(500));               // lets quick consecutive messages arrive
+    if(my!==epoch) return;
+    const text=buffer.splice(0).join('. ');
+    S.msgs.forEach(m=>{
+      if(m.me&&!m.seen){
+        m.seen=1;
+        const e=nodes.get(m)?.querySelector('.meta');
+        if(e) e.textContent=e.textContent.replace(/✓+$/,'✓✓');
+      }
+    });
+    const before=S.love, reply=respond(text), gain=S.love-before;
+    const mine=S.msgs.filter(m=>m.me).pop();
+    if(mine&&!mine.re&&(gain>=4||(reply.mood==='laugh'&&!S.game&&Math.random()<.3))){
+      mine.re=gain>=4?'❤️':'😂';
+      const e=nodes.get(mine); if(e) addReaction(e,mine.re);
+    }
+    if(gain>=4||reply.mood==='love') hearts();
+    renderBond(); save();
+    await say(reply,my);
+    if(my!==epoch) return;
+  }
+  busy=false; renderChips(); save();
+}
+async function speak(text,m='smile'){
+  if(busy) return;
+  busy=true; const my=epoch;
+  await say(prepare({text,mood:m},S.lang),my);
+  if(my!==epoch) return;
+  busy=false; renderChips(); save();
+  if(buffer.length) pump();
+}
+function send(text){
+  text=text.trim(); if(!text) return;
+  S.nudges=0; push(text,true); buffer.push(text); pump();
+}
+$('form').addEventListener('submit',e=>{
+  e.preventDefault(); const t=$('input').value; $('input').value=''; send(t); $('input').focus();
+});
+
+/* She writes first after a quiet minute, at most twice in a row */
+setInterval(()=>{
+  applyTime();
+  if(!S.initiative||busy||buffer.length||document.hidden||$('settings').open||$('input').value||S.nudges>=2||S.game) return;
+  if(Date.now()-S.last<75000*(S.nudges+1)) return;
+  S.nudges++;
+  const l=S.lang;
+  if(S.pending==='vent') return speak(tr(l,'Я тут, якщо захочеш продовжити 🤍#vent','I’m here if you want to keep talking 🤍#vent','Ich bin da, wenn du weiterreden möchtest 🤍#vent'));
+  speak(S.nudges===1?starter(l):pick('nudge'+l,tr(l,
+    ['Мавка щойно вкрала мій олівець. Просто тримаю тебе в курсі 🐈‍⬛','Напиши, як матимеш хвилинку. Я поруч 🙂','Заварила чай і згадала про тебе ☕'],
+    ['Mavka just stole my pencil. Just keeping you updated 🐈‍⬛','Text me when you have a minute. I’m around 🙂','Made some tea and thought of you ☕'],
+    ['Mavka hat gerade meinen Bleistift geklaut. Nur damit du Bescheid weißt 🐈‍⬛','Schreib mir, wenn du kurz Zeit hast. Ich bin da 🙂','Ich habe Tee gemacht und an dich gedacht ☕'])),'think');
+},10000);
+
+/* ================= POPUP ================= */
+function askConfirm(){
+  const box=$('confirmBox');
+  box.returnValue='';
+  applyUI();                                  // fills in the current language
+  box.showModal();
+  return new Promise(done=>box.addEventListener('close',()=>done(box.returnValue==='yes'),{once:true}));
+}
+
+/* ================= SETTINGS ================= */
+function setLang(l){
+  if(l===S.lang||!LANGS.includes(l)) return;
+  S.lang=l;
+  if(S.game?.type==='riddle') S.game=null;    // riddles belong to one language
+  applyUI(); renderLog(); save();
+  speak(tr(l,'О, переходимо на українську 💙💛 Мені так навіть затишніше.','Oh, switching to English? Sure, I like the practice 😊','Oh, auf Deutsch? Gern, ich übe sowieso gerade 😊'));
+}
+$('langSel').add(new Option('Deutsch','de'));
+$('langs').onclick=e=>{ const b=e.target.closest('[data-lang]'); if(b) setLang(b.dataset.lang); };
+$('setBtn').onclick=()=>$('settings').showModal();
+$('closeBtn').onclick=()=>$('settings').close();
+$('settings').onclick=e=>{ if(e.target===$('settings')) $('settings').close(); };
+$('langSel').onchange=e=>setLang(e.target.value);
+$('darkChk').onchange=e=>{ S.dark=e.target.checked; applyUI(); save(); };
+$('soundChk').onchange=e=>{ S.sound=e.target.checked; save(); blip(); };
+$('initChk').onchange=e=>{ S.initiative=e.target.checked; save(); };
+$('resetBtn').onclick=async()=>{
+  if(!await askConfirm()) return;
+  epoch++; busy=false; buffer=[];
+  const {lang,dark,sound,initiative}=S;
+  S={...fresh(),lang,dark,sound,initiative};
+  $('settings').close(); setTyping(false); setMood('smile');
+  applyUI(); renderLog(); save(); welcome();
+};
+addEventListener('resize',scroll);
+
+/* ================= START ================= */
+function welcome(){
+  const l=S.lang, h=new Date().getHours();
+  const hi=tr(l,
+    h<5?'Не спиться?':h<11?'Доброго ранку!':h<18?'Привіт!':'Добрий вечір!',
+    h<5?'Can’t sleep?':h<11?'Good morning!':h<18?'Hi there!':'Good evening!',
+    h<5?'Kannst du nicht schlafen?':h<11?'Guten Morgen!':h<18?'Hallo!':'Guten Abend!');
+  if(!S.msgs.length){
+    S.asked.push('name');
+    return speak(hi+tr(l,
+      ' 😊|Я Соломія. Малюю, п’ю каву і вмію слухати.|А як тебе звати?#name',
+      ' 😊|I’m Solomiia. I draw, drink coffee, and I’m a good listener.|What’s your name?#name',
+      ' 😊|Ich bin Solomiia. Ich zeichne, trinke Kaffee und kann gut zuhören.|Und wie heißt du?#name'));
+  }
+  /* The page was closed before she answered: answer now */
+  const open=[];
+  for(let i=S.msgs.length-1;i>=0&&S.msgs[i].me;i--) open.unshift(S.msgs[i].t);
+  if(open.length){ buffer=open; return pump(); }
+  const away=(Date.now()-S.last)/36e5;
+  if(away>=3){
+    S.game=null; S.nudges=0;
+    speak(hi+(away>48
+      ?tr(l,' Давно не чулися{n} 🥺|Як ти весь цей час?#day',' It’s been a while{n} 🥺|How have you been?#day',' Lange nichts gehört{n} 🥺|Wie ist es dir ergangen?#day')
+      :tr(l,' Рада знову тебе бачити{n} 😊|Як ти?#day',' So glad you’re back{n} 😊|How are you?#day',' Schön, dass du wieder da bist{n} 😊|Wie geht’s dir?#day')),away>48?'love':'smile');
+  }
+}
+setMood('smile');
+applyUI();
+renderLog();
+welcome();
+</script>
+
+<dialog id="confirmBox" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+  <form method="dialog">
+    <div class="icon" aria-hidden="true">💔</div>
+    <h2 id="confirmTitle" data-t="confirmTitle"></h2>
+    <p id="confirmText" data-t="confirm"></p>
+    <div class="actions">
+      <button value="no" data-t="cancel" autofocus></button>
+      <button value="yes" class="danger" data-t="remove"></button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
