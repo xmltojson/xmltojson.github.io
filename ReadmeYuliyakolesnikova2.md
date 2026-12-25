@@ -1,4 +1,4 @@
-Yuliya Kolesnikova 
+Yuliya Kolesnikova
 
 Founder and author of ShvydkoPereklad 
   
@@ -77,6 +77,7 @@ Key Projects
 - [Pomodoro Timer base44](https://pomodorotimerj.base44.app/)
 - [Habit Tracker](https://habittrackerj.base44.app/)
 - [FlashLearnEnglish](https://flashlearnenglish.base44.app/)
+- [Movie Watchlist](https://moviewatchlist.base44.app/)
 </details>
 
 IT Recruitment Specialist (Technology Focus) 
@@ -93,9 +94,9 @@ Skills:
  
 • Prompt Engineering (chain-of-thought, tree-of-thought, few-shot, ReAct, multimodal)
 
-• AI Prototyping (LangChain, LlamaIndex, Vercel AI SDK, Hugging Face)
+• AI Prototyping (Base44, Lovable, Vercel AI SDK, Hugging Face)
 
-• Large Language Models (GPT-5, Claude Opus 4.5, Grok 4.1, Gemini 3 Pro, Poe, ComfyUI)
+• Large Language Models (GPT-6.3, Claude Opus 5.6, Grok 4.3, Gemini 4 Neon)
 
 • Domains: Software Engineering, Machine Learning, Cloud & DevOps, Cybersecurity
 
@@ -109,7 +110,7 @@ Stakeholder communication, requirements translation, cross-functional collaborat
 
 Education
 
-Borys Grinchenko Kyiv Metropolitan University: Kyiv, Kyiv City, UA - 2025
+Borys Grinchenko Kyiv Metropolitan University: Kyiv, Kyiv City, UA 2025-2026
 
 
 Сertificates:
