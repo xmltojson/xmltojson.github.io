@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Rechnung – Tests</title>
+<meta name="description" content="Automated browser tests for the E-Rechnung app: XRechnung 3.0 XML creation, CII and UBL parsing, ZUGFeRD PDF import, VAT calculation, validation, archive integrity and settings.">
+<meta name="author" content="Yuliya Kolesnikova">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f5c57">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230f5c57'/%3E%3Cpath d='M12 8h12l6 6v18a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z' fill='%23fff'/%3E%3Cpath d='M24 8v6h6' fill='%23b9dcd7'/%3E%3Cpath d='m14.5 23.5 4 4 7.5-8' stroke='%231f8a4c' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#15202b;--muted:#5d6872;--line:#e4e0d4;--brand:#0f5c57;--ok:#1f8a4c;--err:#c0392b;--gold:#7a5600}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:24px 16px 60px}
+h1{margin:0 0 4px;font-size:26px}h2{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#drop{border:2px dashed #c7c1ae;text-align:center;padding:24px}
+#drop.over{border-color:var(--brand);background:#e3f0ee}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--brand);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+#sum{font-size:18px;font-weight:700}
+.bar{height:8px;border-radius:9px;background:#e4e0d4;overflow:hidden;margin-top:10px;display:flex}
+.bar i{display:block;height:100%}
+.test{display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid #f0ede4}
+.test .ic{font-weight:800}
+.pass .ic{color:var(--ok)}.fail .ic{color:var(--err)}
+.msg{color:var(--err);font:12.5px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.fix{font-size:13px;color:var(--gold)}
+.tag{font-size:11px;font-weight:700;background:#fbf1d9;color:var(--gold);padding:1px 7px;border-radius:9px}
+body.onlyfail .pass{display:none}
+iframe{width:100%;height:480px;border:1px solid var(--line);border-radius:10px;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>E-Rechnung – Tests</h1>
+<div class="muted">The app runs in an isolated frame with fake storage. Your saved invoices are not touched.</div>
+
+<div class="card" id="drop">
+  <b>Drop the app's HTML file here</b><br><br>
+  <input type="file" id="file" accept=".html,.htm,text/html">
+  <div class="muted" id="status" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button class="pri" id="run" disabled>Run tests</button>
+    <label><input type="checkbox" id="only"> Failures only</label>
+    <span id="sum" role="status"></span>
+  </div>
+  <div class="bar"><i id="bOk" style="background:var(--ok)"></i><i id="bErr" style="background:var(--err)"></i></div>
+</div>
+
+<div id="out"></div>
+<div class="card"><h2>App under test</h2><div id="host"></div></div>
+</main>
+
+<script>
+'use strict';
+const q=s=>document.querySelector(s);
+let source='',win,doc,busy=false;
+
+/* Runs inside the app frame, before the app's own script */
+function hook(){
+  const store={};
+  window.__ls={full:false,getItem:k=>k in store?store[k]:null,
+    setItem(k,v){if(this.full)throw new Error('QuotaExceededError');store[k]=String(v)},
+    removeItem(k){delete store[k]},clear(){for(const k in store)delete store[k]}};
+  Object.defineProperty(window,'localStorage',{value:window.__ls,configurable:true});
+  window.__errors=[];window.__clicks=[];window.__blobs=[];window.__confirm=true;window.__prints=0;window.__now=null;
+  addEventListener('error',e=>window.__errors.push(e.message));
+  addEventListener('unhandledrejection',e=>window.__errors.push(String(e.reason)));
+  HTMLAnchorElement.prototype.click=function(){window.__clicks.push({href:this.href,download:this.download})};
+  URL.createObjectURL=b=>{window.__blobs.push(b);return'blob:test'};
+  URL.revokeObjectURL=()=>{};
+  window.confirm=()=>window.__confirm;
+  window.print=()=>{window.__prints++};
+  const Real=Date;
+  window.Date=class extends Real{
+    constructor(...a){if(a.length||window.__now===null)super(...a);else super(window.__now)}
+    static now(){return window.__now===null?Real.now():window.__now}
+  };
+}
+
+/* ---------- helpers ---------- */
+const app=code=>win.eval(code);          // reaches the app's top-level const/let
+const S=()=>app('S');
+const $=s=>doc.querySelector(s);
+const assert=(c,m='Condition is false')=>{if(!c)throw new Error(m)};
+const eq=(a,b,m='')=>{const x=JSON.stringify(a),y=JSON.stringify(b);if(x!==y)throw new Error(`${m?m+': ':''}expected ${y}, got ${x}`)};
+const throws=(f,m)=>{let ok=false;try{f()}catch(e){ok=true}assert(ok,m||'Expected an error')};
+async function waitFor(f,m='condition'){
+  const end=performance.now()+3000;
+  while(performance.now()<end){if(f())return;await new Promise(r=>setTimeout(r,15))}
+  throw new Error('Timed out waiting for '+m);
+}
+const click=s=>{const e=$(s);assert(e,'Element not found: '+s);e.click()};
+function type(s,v){const e=$(s);assert(e,'Element not found: '+s);e.value=v;e.dispatchEvent(new win.Event('input',{bubbles:true}))}
+const go=v=>{S().view=v;app('render()')};
+const enc=s=>new TextEncoder().encode(s);
+const file=(data,name)=>new win.File([data],name);
+const model=(o={})=>({type:'380',number:'RE-TEST-1',issueDate:'2026-03-10',deliveryDate:'2026-03-09',dueDate:'2026-03-24',
+  buyerRef:'REF-1',notes:['Hinweis'],seller:{...S().company},buyer:{...S().contacts[0]},
+  lines:[{name:'Weizen',qty:'10',unit:'TNE',price:'200,50',vat:'7'},{name:'Beratung',qty:'2,5',unit:'HUR',price:'80',vat:'19'}],...o});
+const cii=o=>app('genCII')(model(o));
+function draft(o={}){
+  const d={type:'380',partnerId:S().contacts[0]?.id||'',number:'RE-TEST-1',issueDate:'2026-03-10',deliveryDate:'2026-03-09',dueDate:'2026-03-24',
+    buyerRef:'REF-1',note:'',lines:[{name:'Weizen',qty:'10',unit:'TNE',price:'200,50',vat:'7'}],...o};
+  S().draft=d;return d;
+}
+async function deflate(u8){
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+}
+async function pdf(streams){
+  const parts=['%PDF-1.7\n'];
+  streams.forEach((s,i)=>parts.push(`${i+1} 0 obj\n<</Length ${s.data.length}${s.flate?'/Filter/FlateDecode':''}>>\nstream\n`,s.data,'\nendstream\nendobj\n'));
+  parts.push('%%EOF');
+  return new Blob(parts).arrayBuffer();
+}
+const ubl=credit=>{
+  const root=credit?'CreditNote':'Invoice',line=credit?'CreditNoteLine':'InvoiceLine',qty=credit?'CreditedQuantity':'InvoicedQuantity';
+  const party=(n,v)=>`<cac:Party><cbc:EndpointID schemeID="EM">${n}@example.de</cbc:EndpointID><cac:PostalAddress><cbc:StreetName>Weg 1</cbc:StreetName><cbc:CityName>Bonn</cbc:CityName><cbc:PostalZone>53111</cbc:PostalZone><cac:Country><cbc:IdentificationCode>DE</cbc:IdentificationCode></cac:Country></cac:PostalAddress><cac:PartyTaxScheme><cbc:CompanyID>${v}</cbc:CompanyID></cac:PartyTaxScheme><cac:PartyLegalEntity><cbc:RegistrationName>${n}</cbc:RegistrationName></cac:PartyLegalEntity></cac:Party>`;
+  return `<?xml version="1.0"?><${root} xmlns="urn:oasis:names:specification:ubl:schema:xsd:${root}-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID><cbc:ID>UBL-1</cbc:ID><cbc:IssueDate>2026-02-01</cbc:IssueDate><cbc:${root}TypeCode>${credit?381:380}</cbc:${root}TypeCode><cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+<cac:AccountingSupplierParty>${party('Seller','DE111111111')}</cac:AccountingSupplierParty><cac:AccountingCustomerParty>${party('Buyer','DE222222222')}</cac:AccountingCustomerParty>
+<cac:PaymentMeans><cac:PayeeFinancialAccount><cbc:ID>DE89370400440532013000</cbc:ID></cac:PayeeFinancialAccount></cac:PaymentMeans>
+<cac:TaxTotal><cbc:TaxAmount currencyID="EUR">19.00</cbc:TaxAmount><cac:TaxSubtotal><cbc:TaxableAmount currencyID="EUR">100.00</cbc:TaxableAmount><cbc:TaxAmount currencyID="EUR">19.00</cbc:TaxAmount><cac:TaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+<cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount><cbc:TaxExclusiveAmount currencyID="EUR">100.00</cbc:TaxExclusiveAmount><cbc:TaxInclusiveAmount currencyID="EUR">119.00</cbc:TaxInclusiveAmount><cbc:PayableAmount currencyID="EUR">119.00</cbc:PayableAmount></cac:LegalMonetaryTotal>
+<cac:${line}><cbc:ID>1</cbc:ID><cbc:${qty} unitCode="C62">2</cbc:${qty}><cbc:LineExtensionAmount currencyID="EUR">100.00</cbc:LineExtensionAmount><cac:Item><cbc:Name>Ware</cbc:Name><cac:ClassifiedTaxCategory><cbc:ID>S</cbc:ID><cbc:Percent>19</cbc:Percent></cac:ClassifiedTaxCategory></cac:Item><cac:Price><cbc:PriceAmount currencyID="EUR">50.00</cbc:PriceAmount></cac:Price></cac:${line}></${root}>`;
+};
+
+/* ---------- tests ---------- */
+const tests=[];let group='';
+const test=(name,fn)=>tests.push({group,name,fn});
+const bug=(name,fix,fn)=>tests.push({group,name,fn,fix});
+
+group='Startup and languages';
+test('App loads without script errors',()=>eq(win.__errors,[]));
+test('All languages have the same keys',()=>{
+  const I=app('I18N'),base=Object.keys(I.de).sort();
+  for(const l of ['en','uk']){
+    const k=Object.keys(I[l]);
+    eq(base.filter(x=>!k.includes(x)),[],`missing in ${l}`);
+    eq(k.filter(x=>!base.includes(x)),[],`extra in ${l}`);
+  }
+});
+test('Placeholders match in every language',()=>{
+  const I=app('I18N'),ph=s=>(s.match(/\{\w+\}/g)||[]).sort();
+  for(const l of ['en','uk'])for(const k in I.de)eq(ph(I[l][k]),ph(I.de[k]),`${l}.${k}`);
+});
+test('Every view renders in every language',()=>{
+  for(const l of app('LANGS'))for(const v of app('VIEWS')){
+    S().lang=l;go(v);
+    eq($('#title').textContent,app('I18N')[l]['t_'+v]);
+    assert(!/undefined|NaN/.test($('#view').textContent),`undefined/NaN in ${l}/${v}`);
+  }
+});
+test('Language button switches and saves the language',()=>{
+  click('[data-lang="uk"]');
+  eq(doc.documentElement.lang,'uk');
+  eq(JSON.parse(win.__ls.getItem('einvoice.state.v1')).lang,'uk');
+});
+
+group='Numbers and validation';
+test('num() reads German and plain decimals',()=>{
+  const n=app('num');
+  eq([n('1.234,56'),n('0,472'),n('12.5'),n(' 1 000,5 '),n(''),n('abc'),n(7)],[1234.56,.472,12.5,1000.5,0,0,7]);
+});
+test('r2() rounds to cents',()=>{const r=app('r2');eq([r(1.005),r(2.344),r(.1+.2)],[1.01,2.34,.3])});
+test('dec() formats XML decimals',()=>{const d=app('dec');eq([d(5),d(.472),d(1000,0),d(19,0,2),d(2.5,0)],['5.00','0.472','1000','19','2.5'])});
+test('VAT ID validation',()=>{
+  const v=app('vatOk');
+  assert(v('DE123456789')&&v('de 123 456 789'));
+  assert(!v('DE12345678')&&!v('AT123456789')&&!v('')&&!v(null));
+});
+test('IBAN checksum validation',()=>{
+  const v=app('ibanOk');
+  assert(v('DE89 3704 0044 0532 0130 00')&&v('DE02120300000000202051'));
+  assert(!v('DE88370400440532013000')&&!v('')&&!v('DE89'));
+});
+test('HTML characters are escaped',()=>eq(app('h')(`<a b="c">&'`),'&lt;a b=&quot;c&quot;&gt;&amp;&#39;'));
+
+group='SHA-256';
+test('JavaScript fallback matches known values',()=>{
+  eq(app('sha256js')(enc('abc')),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  eq(app('sha256js')(enc('')),'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+});
+test('Fallback matches sha256() at block boundaries',async()=>{
+  for(const n of [1,55,56,63,64,65,1000]){
+    const b=new Uint8Array(n).map((_,i)=>i%251);
+    eq(app('sha256js')(b),await app('sha256')(b),`length ${n}`);
+  }
+});
+test('Base64 round trip',()=>{const b=Uint8Array.from({length:256},(_,i)=>i);eq([...app('b64dec')(app('b64enc')(b))],[...b])});
+
+group='Calculation and XML creation';
+test('Totals with two VAT rates',()=>{
+  const T=app('calc')(model().lines);
+  eq([T.net,T.tax,T.gross],[2205,178.35,2383.35]);
+  eq(T.groups.map(g=>[g.rate,g.base,g.tax]),[[19,200,38],[7,2005,140.35]]);
+});
+test('Incomplete lines are ignored',()=>eq(app('calc')([{name:'',qty:1,price:5,vat:19},{name:'x',qty:0,price:5,vat:19},{name:'y',qty:1,price:'',vat:19}]).gross,0));
+test('Create and parse CII: data is preserved',()=>{
+  const p=app('parseXML')(cii());
+  eq([p.number,p.type,p.issueDate,p.deliveryDate,p.dueDate],['RE-TEST-1','380','2026-03-10','2026-03-09','2026-03-24']);
+  eq([p.seller.name,p.buyer.name],[S().company.name,S().contacts[0].name]);
+  eq(p.iban,'DE89370400440532013000');
+  eq(p.lines.map(l=>[l.name,l.qty,l.unit,l.price,l.vat,l.net]),[['Weizen',10,'TNE',200.5,7,2005],['Beratung',2.5,'HUR',80,19,200]]);
+  eq(p.totals,{lineTotal:2205,taxBasis:2205,tax:178.35,grand:2383.35,payable:2383.35});
+});
+test('XML contains the XRechnung 3.0 profile and buyer reference',()=>{
+  const x=cii();
+  assert(x.includes('urn:xeinkauf.de:kosit:xrechnung_3.0'));
+  assert(x.includes('<ram:BuyerReference>REF-1</ram:BuyerReference>'));
+});
+test('Special characters survive the XML round trip',()=>{
+  const name='Müller & Söhne <GmbH> "Hof"';
+  eq(app('parseXML')(cii({lines:[{name,qty:1,unit:'C62',price:1,vat:19}]})).lines[0].name,name);
+});
+test('0 % VAT uses category E with an exemption reason',()=>{
+  const x=cii({lines:[{name:'x',qty:1,unit:'C62',price:10,vat:0}]});
+  eq(app('parseXML')(x).taxes.map(t=>[t.rate,t.amount,t.cat]),[[0,0,'E']]);
+  assert(x.includes('ExemptionReason'));
+});
+bug('Prices with 5 decimals stay consistent with the line total','In genCII, use dec(num(l.price),2,6) for ChargeAmount, or reject prices with more than 4 decimals.',()=>{
+  const l=app('parseXML')(cii({lines:[{name:'Milch',qty:'10000',unit:'KGM',price:'0,12345',vat:'7'}]})).lines[0];
+  assert(Math.abs(l.qty*l.price-l.net)<.01,`${l.qty} × ${l.price} does not equal ${l.net}`);
+});
+
+group='Reading and checking';
+test('UBL invoice is read',()=>{
+  const p=app('parseXML')(ubl(false));
+  eq([p.format,p.number,p.type,p.seller.vatId,p.lines[0].qty,p.totals.grand],['OASIS UBL 2.1','UBL-1','380','DE111111111',2,119]);
+  assert(app('checkParsed')(p).every(c=>c.ok));
+});
+test('UBL credit note is read',()=>{
+  const p=app('parseXML')(ubl(true));
+  eq([p.type,p.lines.length,p.lines[0].qty],['381',1,2]);
+});
+test('Invalid files are rejected',()=>{throws(()=>app('parseXML')('not xml'));throws(()=>app('parseXML')('<foo/>'))});
+test('Generated invoice passes all checks',()=>eq(app('checkParsed')(app('parseXML')(cii())).map(c=>c.ok),[true,true,true,true,true]));
+test('Wrong total is detected',()=>{
+  const x=cii().replace('<ram:GrandTotalAmount>2383.35','<ram:GrandTotalAmount>9999.00');
+  eq(app('checkParsed')(app('parseXML')(x)).map(c=>c.ok),[true,true,false,true,true]);
+});
+test('Wrong VAT amount is detected',()=>{
+  const x=cii().replace('<ram:CalculatedAmount>38.00','<ram:CalculatedAmount>39.00');
+  eq(app('checkParsed')(app('parseXML')(x))[1].ok,false);
+});
+
+group='ZUGFeRD PDF';
+test('Uncompressed XML is found',async()=>{
+  const x=await app('xmlFromPdf')(await pdf([{data:enc(cii())}]));
+  eq(app('parseXML')(x).number,'RE-TEST-1');
+});
+test('Compressed XML is found',async()=>{
+  const x=await app('xmlFromPdf')(await pdf([{data:await deflate(enc(cii())),flate:true}]));
+  assert(x,'No XML found');eq(app('parseXML')(x).number,'RE-TEST-1');
+});
+test('PDF without XML returns null',async()=>eq(await app('xmlFromPdf')(await pdf([{data:enc('BT (Hello) Tj ET')}])),null));
+bug('XML is found after another PDF stream','In xmlFromPdf, change re.lastIndex=end to re.lastIndex=end+9. The regex currently matches the "stream" inside "endstream" and skips the next object.',async()=>{
+  const x=await app('xmlFromPdf')(await pdf([
+    {data:await deflate(enc('BT (Page content) Tj ET')),flate:true},
+    {data:await deflate(enc(cii())),flate:true}]));
+  assert(x,'No XML found');eq(app('parseXML')(x).number,'RE-TEST-1');
+});
+
+group='Creating and sending';
+test('Complete draft is valid',()=>eq(app('validate')(draft()),[]));
+test('Missing data is reported',()=>{
+  const e=app('validate')(draft({number:'',deliveryDate:'',lines:[{name:'x',qty:'1',price:'',vat:'19'}]}));
+  for(const k of ['v_number','v_dates','v_lines'])assert(e.includes(app('t')(k)),k+' missing');
+  assert(e.includes(app('t')('v_line_inc',{i:1})),'v_line_inc missing');
+});
+test('Type 389 swaps seller and buyer and requires partner IBAN',()=>{
+  const c=S().contacts[1],d=draft({type:'389',partnerId:c.id}),p=app('parties')(d);
+  eq([p.seller.name,p.buyer.name],[c.name,S().company.name]);
+  assert(app('validate')(d).includes(app('t')('v_iban',{n:c.name})));
+});
+test('Changing the type changes the number prefix',()=>{
+  win.__now=new Date(2026,4,5).getTime();go('new');
+  eq(S().draft.number,'RE-2026-0001');
+  type('[data-f="type"]','389');eq(S().draft.number,'GS-2026-0001');
+  type('[data-f="type"]','381');eq(S().draft.number,'KR-2026-0001');
+});
+test('Typing in a line updates totals and saves the draft',()=>{
+  go('new');
+  type('[data-l="0"][data-k="name"]','Heu');type('[data-l="0"][data-k="qty"]','3');type('[data-l="0"][data-k="price"]','10,00');
+  assert($('#totals').textContent.includes(app('money')(35.7)),$('#totals').textContent);
+  eq(JSON.parse(win.__ls.getItem('einvoice.state.v1')).draft.lines[0].name,'Heu');
+});
+test('Lines can be added and removed',()=>{
+  go('new');click('[data-act="addLine"]');eq(S().draft.lines.length,2);
+  click('[data-act="delLine"]');click('[data-act="delLine"]');eq(S().draft.lines.length,1,'one line must remain');
+});
+test('XML preview shows the unchanged XML',()=>{
+  draft();go('new');click('[data-act="previewXml"]');
+  eq($('#mbox pre.xml').textContent,app('genCII')(app('model')(S().draft)));
+});
+test('Send archives, downloads and opens an email',async()=>{
+  draft();go('new');click('#sendBtn');
+  await waitFor(()=>S().docs.length===1&&S().view==='docs','archived invoice');
+  const d=S().docs[0];
+  eq([d.dir,d.number,d.gross,d.retainUntil],['out','RE-TEST-1',2145.35,'2034-12-31']);
+  eq([S().draft,S().seq],[null,2]);
+  eq(win.__clicks[0].download,'RE-TEST-1.xml');
+  assert(win.__clicks[1].href.startsWith('mailto:'));
+  eq(await win.__blobs[0].text(),d.xml,'download differs from archive');
+});
+test('Invalid draft is not sent',async()=>{draft({number:''});await app('sendDraft()');eq(S().docs.length,0);eq(win.__clicks.length,0)});
+test('Duplicate number is rejected',async()=>{
+  draft();await app('sendDraft()');
+  assert(app('validate')(draft()).includes(app('t')('v_dup')));
+});
+bug('Changing partner clears the old buyer reference','In the partnerId handler, use if(p)S.draft.buyerRef=p.buyerRef||\'\'; instead of checking p.buyerRef.',()=>{
+  go('new');eq(S().draft.buyerRef,'MILCH-2026');
+  type('[data-f="partnerId"]',S().contacts[1].id);
+  eq(S().draft.buyerRef,'','reference from previous partner');
+});
+bug('XML preview works without a partner','Before previewing, check that a partner is selected and show v_partner if not.',()=>{
+  S().contacts=[];draft({partnerId:''});go('new');
+  app('genCII(model(S.draft))'); // must not throw
+  click('[data-act="previewXml"]');
+  eq($('#toast').textContent,app('t')('v_partner'));
+  assert(!$('#modal').classList.contains('on'),'Preview opened without a partner');
+});
+bug('Full storage is not reported as success','Let save() return true/false. If it returns false, undo the archive entry, keep the draft and skip the success message.',async()=>{
+  draft();win.__ls.full=true;await app('sendDraft()');
+  assert(!$('#toast').classList.contains('ok'),'Success message shown although nothing was saved');
+});
+
+group='Receiving and archive';
+test('Sample credit note is valid',async()=>{
+  await app('loadSample()');
+  const p=app('pending').parsed;
+  eq([p.type,p.totals.taxBasis,p.totals.tax,p.totals.grand],['389',18658.2,1306.07,19964.27]);
+  eq(doc.querySelectorAll('#view .checks li:not(.ok)').length,0);
+});
+test('Import archives the original bytes',async()=>{
+  const x=cii();await app('handleFile')(file(x,'in.xml'));await app('archivePending()');
+  const d=S().docs[0];
+  eq([d.dir,d.partner,d.fileName],['in',S().company.name,'in.xml']);
+  eq(new TextDecoder().decode(app('b64dec')(d.orig)),x);
+});
+test('Same file cannot be archived twice',async()=>{
+  const x=cii();
+  for(let i=0;i<2;i++){await app('handleFile')(file(x,'in.xml'));await app('archivePending()')}
+  eq(S().docs.length,1);eq($('#toast').textContent,app('t')('dup'));
+});
+test('Plain PDF shows an error',async()=>{
+  await app('handleFile')(file(await pdf([{data:enc('Hello')}]),'plain.pdf'));
+  eq(app('pending'),null);eq($('#toast').textContent,app('t')('err_noxml'));
+});
+test('HTML in an invoice is not executed',async()=>{
+  const m=model();m.seller.name='<img src=x onerror="window.__xss=1">';
+  await app('handleFile')(file(app('genCII')(m),'x.xml'));
+  assert($('#view .inv'),'Preview missing');eq(doc.querySelectorAll('#view .inv img').length,0);
+});
+test('Integrity check detects changes',async()=>{
+  draft();await app('sendDraft()');click('.item[data-act="open"]');
+  click('[data-act="verify"]');await waitFor(()=>$('#toast').textContent===app('t')('verify_ok'),'integrity confirmation');
+  S().docs[0].orig=app('b64enc')(enc('changed'));
+  click('[data-act="verify"]');await waitFor(()=>$('#toast').textContent===app('t')('verify_fail'),'tampering warning');
+});
+test('Escape closes the document',async()=>{
+  draft();await app('sendDraft()');click('.item[data-act="open"]');
+  assert($('#modal').classList.contains('on'));
+  doc.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  assert(!$('#modal').classList.contains('on'));
+});
+bug('Invalid currency code does not break the preview','In money(), catch the Intl error and fall back to number plus currency text, or reject the code in parseXML.',async()=>{
+  const x=cii().replace('<ram:InvoiceCurrencyCode>EUR<','<ram:InvoiceCurrencyCode>EURO<');
+  await app('handleFile')(file(x,'x.xml'));
+  app('render()');
+});
+
+group='Deadlines and settings';
+test('Countdown switches between deadlines',()=>{
+  win.__now=new Date(2026,11,31).getTime();go('dash');
+  eq(app('deadline()').key,'cd_27');eq($('#ringnum').textContent,'1');
+  win.__now=new Date(2027,5,1).getTime();eq(app('deadline()').key,'cd_28');
+  win.__now=new Date(2028,0,1).getTime();go('dash');
+  eq(app('deadline()'),null);assert(!$('#clock'));
+});
+test('800,000 € threshold',()=>{
+  for(const [v,k] of [['','duty_unknown'],['800000','duty_under'],['800001','duty_over']]){
+    S().company.turnover=v;go('dash');eq($('.duty').textContent,app('t')(k),v||'empty');
+  }
+});
+bug('Turnover "950.000" is read as 950,000','For turnover, remove thousands dots before calling num(). Now "950.000" becomes 950 and shows the wrong deadline.',()=>{
+  S().company.turnover='950.000';go('dash');
+  eq($('.duty').textContent,app('t')('duty_over'));
+});
+test('Partner can be created',()=>{
+  go('settings');click('[data-act="editPartner"][data-id="new"]');
+  $('[data-p="name"]').value='Neuer Hof';click('[data-act="savePartner"]');
+  eq(S().contacts.at(-1).name,'Neuer Hof');eq(S().contacts.length,3);
+});
+test('Partner is deleted only after confirmation',()=>{
+  go('settings');win.__confirm=false;click('[data-act="delPartner"]');eq(S().contacts.length,2);
+  win.__confirm=true;click('[data-act="delPartner"]');eq(S().contacts.length,1);
+});
+test('Backup can be exported and imported',async()=>{
+  S().company.name='Backup GmbH';go('settings');click('[data-act="export"]');
+  const json=await win.__blobs[0].text();
+  S().company.name='Other';
+  const dt=new win.DataTransfer();dt.items.add(file(json,'b.json'));
+  $('#backupIn').files=dt.files;$('#backupIn').dispatchEvent(new win.Event('change'));
+  await waitFor(()=>S().company.name==='Backup GmbH','backup import');
+});
+test('Reset needs confirmation',()=>{
+  S().company.name='Keep';go('settings');win.__confirm=false;click('[data-act="reset"]');eq(S().company.name,'Keep');
+  win.__confirm=true;click('[data-act="reset"]');eq(S().company.name,app('defaults()').company.name);
+});
+
+/* ---------- runner ---------- */
+function loadApp(){
+  return new Promise((res,rej)=>{
+    const f=document.createElement('iframe');f.title='App under test';
+    const timer=setTimeout(()=>rej(new Error('App did not load')),10000);
+    f.onload=()=>{clearTimeout(timer);win=f.contentWindow;doc=f.contentDocument;res()};
+    f.srcdoc=source.replace(/<head[^>]*>/i,m=>m+`<script>(${hook})()<\/script>`);
+    q('#host').replaceChildren(f);
+  });
+}
+function resetApp(){
+  win.__ls.full=false;win.__ls.clear();win.__now=null;win.__confirm=true;
+  win.__clicks.length=win.__blobs.length=0;
+  app('S=defaults();pending=null;closeModal();render()');
+  $('#toast').className='';$('#toast').textContent='';
+}
+function show(r){
+  let g=[...document.querySelectorAll('#out .card')].find(x=>x.dataset.g===r.group);
+  if(!g){g=document.createElement('div');g.className='card';g.dataset.g=r.group;
+    const h=document.createElement('h2');h.textContent=r.group;g.append(h);q('#out').append(g)}
+  const row=document.createElement('div');row.className='test '+(r.error?'fail':'pass');
+  const add=(p,c,s)=>{const e=document.createElement('div');e.className=c;e.textContent=s;p.append(e);return e};
+  add(row,'ic',r.error?'✕':'✓');
+  const mid=add(row,'','');add(mid,'',r.name);
+  if(r.error){add(mid,'msg',r.error);if(r.fix)add(mid,'fix','Fix: '+r.fix)}
+  const right=add(row,'','');if(r.fix)add(right,'tag',r.error?'BUG':'FIXED');
+  g.append(row);
+}
+async function run(){
+  if(busy||!source)return;
+  busy=true;q('#run').disabled=true;q('#out').replaceChildren();q('#sum').textContent='Loading…';
+  let ok=0,bad=0,known=0;
+  try{
+    await loadApp();
+    for(const t of tests){
+      let error='';
+      try{if(t!==tests[0])resetApp();await t.fn()}catch(e){error=String(e?.message||e)}
+      if(error){bad++;if(t.fix)known++}else ok++;
+      show({...t,error});
+      q('#sum').textContent=`${ok} passed · ${bad} failed${known?` (${known} marked BUG)`:''} · ${ok+bad}/${tests.length}`;
+      q('#bOk').style.width=ok/tests.length*100+'%';q('#bErr').style.width=bad/tests.length*100+'%';
+    }
+    try{resetApp()}catch(e){}
+  }catch(e){q('#sum').textContent='Error: '+e.message}
+  busy=false;q('#run').disabled=false;
+}
+function useSource(text,name){
+  if(!/function genCII\(m\)/.test(text)){q('#status').textContent=`${name} is not the E-Rechnung app.`;return false}
+  source=text;q('#status').textContent='Loaded: '+name;q('#run').disabled=false;run();return true;
+}
+const readFile=async f=>{if(f&&!busy)useSource(await f.text(),f.name)};
+q('#file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
+q('#run').onclick=run;
+q('#only').onchange=e=>document.body.classList.toggle('onlyfail',e.target.checked);
+for(const ev of ['dragover','dragleave','drop'])q('#drop').addEventListener(ev,e=>{
+  e.preventDefault();q('#drop').classList.toggle('over',ev==='dragover');
+  if(ev==='drop')readFile(e.dataTransfer.files[0]);
+});
+(async()=>{
+  if(!location.protocol.startsWith('http')){q('#status').textContent='Choose the app file to start.';return}
+  const name=new URLSearchParams(location.search).get('app')||'index.html';
+  try{const r=await fetch(name,{cache:'no-store'});if(r.ok&&useSource(await r.text(),name))return}catch(e){}
+  q('#status').textContent=`Could not load ${name}. Choose the app file.`;
+})();
+</script>
+</body>
+</html>
