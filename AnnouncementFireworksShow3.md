@@ -41,9 +41,7 @@ We're thrilled to present **Interactive Fireworks Show · Nightfall** — a canv
 • Canvas and particle-physics demonstrations  
 • Creative coding inspiration  
 
-🔗 **Experience it here:** https://fireworksshowj.github.io
-
-📜 Open source under the **MIT License** — explore, learn, and share!
+🔗 **Experience it here:** fireworksshowj.github.io
 
 Wishing you dazzling skies and endless bursts of color!
 
