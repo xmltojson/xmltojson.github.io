@@ -4,7 +4,7 @@ An interactive, single-page chat with Solomiia, an illustrated virtual character
 
 ## Demo
 
-💬 **Live demo:** [solomia.github.io](https://solomia.github.io)
+💬 **Live demo:** [solomiajs.github.io](https://solomiajs.github.io)
 
 ## Features
 
@@ -66,7 +66,7 @@ In portrait orientation, Solomiia appears above the chat. In landscape orientati
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/solomia/solomia.github.io.git
+   git clone https://github.com/solomiajs/solomiajs.github.io.git
    ```
 2. Open `index.html` in a modern browser.
 
