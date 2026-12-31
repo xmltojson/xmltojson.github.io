@@ -1,0 +1,1 @@
+Single-page web app for German B2B e-invoicing: create XRechnung 3.0 (EN 16931) invoices and self-billed credit notes, export ZUGFeRD-style PDFs with embedded XML, and receive, check and archive e-invoices with SHA-256 fingerprints. Available in DE, EN, UK, FR and TR. No build step
