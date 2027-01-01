@@ -55,6 +55,7 @@ button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
 button.icon{width:40px;height:40px;padding:0;font-size:18px;line-height:1;flex:none}
 .b-xlsx{background:linear-gradient(135deg,#1e7e4f,#3fb37f);border:0}
+.b-grid{background:linear-gradient(135deg,#8a4a0f,#d9822b);border:0}
 .b-pdf{background:linear-gradient(135deg,#a8241d,#ef5350);border:0}
 .b-ex{background:linear-gradient(135deg,#1f5fa0,#2f8fd8);border:0}
 .b-danger{background:linear-gradient(135deg,#a8241d,#ef5350);border:0}
@@ -229,7 +230,7 @@ table.parsed tr.grp td{background:#101a24;color:var(--acc2);font-weight:600}
 
   .actions{
     position:fixed;left:0;right:0;bottom:0;z-index:50;
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
     margin:0;padding:8px 8px calc(8px + var(--safeB));
     background:rgba(12,19,27,.97);border-top:1px solid var(--line);
     box-shadow:0 -6px 20px rgba(0,0,0,.35);
@@ -300,6 +301,7 @@ table.parsed tr.grp td{background:#101a24;color:var(--acc2);font-weight:600}
     <button class="b-ex" id="btnExample"><span class="ic">📋</span><span class="lbl">Приклад</span></button>
     <button id="btnClear"><span class="ic">🧹</span><span class="lbl">Очистити</span></button>
     <button class="b-xlsx" id="btnXlsx"><span class="ic">⬇</span><span class="lbl">XLSX</span></button>
+    <button class="b-grid" id="btnGrid" title="Табель по днях місяця (XLSX)"><span class="ic">📅</span><span class="lbl">Табель</span></button>
     <button class="b-pdf" id="btnPdf"><span class="ic">⬇</span><span class="lbl">PDF</span></button>
   </div>
 </header>
@@ -323,7 +325,7 @@ table.parsed tr.grp td{background:#101a24;color:var(--acc2);font-weight:600}
           <div><label for="g30From">30 000 з</label><input type="date" id="g30From" data-p></div>
           <div><label for="g30To">30 000 по</label><input type="date" id="g30To" data-p></div>
         </div>
-        <label class="chk"><input type="checkbox" id="autoNote" data-p checked> Автоматична примітка про ВДП</label>
+        <label class="chk"><input type="checkbox" id="autoNote" data-p checked> Автоматична примітка про ВДП / ВДР / СЗЧ</label>
         <label class="chk"><input type="checkbox" id="repeatHdr" data-p checked> Повторювати шапку таблиці (PDF / друк XLSX)</label>
       </div>
     </details>
@@ -406,11 +408,13 @@ table.parsed tr.grp td{background:#101a24;color:var(--acc2);font-weight:600}
       </div>
       <div class="help">
         <b>Формат рядка:</b> <code>звання ПІП [дати ВДП]</code>, наприклад <code>сержант ПЕТРЕНКО Іван Іванович 01.01.2026 18.01.2026</code>.
-        Кілька відпусток: <code>ВДП 01.06.2026-05.06.2026, ВДР 20.06.2026-22.06.2026</code>; один день: <code>ВДП 01.06.2026</code>.<br>
+        Кілька відпусток: <code>ВДП 01.06.2026-05.06.2026, ВДР 20.06.2026-22.06.2026</code>; один день: <code>ВДП 01.06.2026</code>;
+        СЗЧ: <code>СЗЧ 10.06.2026-15.06.2026</code>; лікування: <code>ЛІК 03.06.2026-07.06.2026</code>.<br>
         <b>Додатково:</b> <code>[30:01.06.2026-05.06.2026]</code> період 30 000 ·
         <code>[50:…]</code> період 50 000 ·
         <code>[100:08.06.2026-30.06.2026]</code> власний період 100 000 (прибув/вибув) ·
-        <code>[прим:текст]</code> примітка. Підтримуються роздільники <code>;</code> / Tab (вставка з Excel). Рядки з <code>#</code> ігноруються.
+        <code>[прим:текст]</code> примітка. Підтримуються роздільники <code>;</code> / Tab (вставка з Excel). Рядки з <code>#</code> ігноруються.<br>
+        <b>📅 Табель</b> — XLSX по днях: 100 — темно-зелений, 30 — темно-помаранчевий, СЗЧ — темно-червоний, ЛІК — світло-червоний, порожні — білі.
       </div>
     </div>
 
@@ -458,7 +462,7 @@ const RANKS = ['головний майстер-сержант','старший 
   'головний корабельний майстер-старшина','старший майстер-старшина','майстер-старшина','головний старшина','старший старшина','старшина','молодший старшина',
   'молодший лейтенант','старший лейтенант','лейтенант','капітан-лейтенант','капітан 3 рангу','капітан 2 рангу','капітан 1 рангу','капітан',
   'майор','підполковник','полковник','бригадний генерал','генерал-майор','генерал-лейтенант','генерал'];
-const LEAVE_TYPES = 'ВДП|ВДР|ВДО|ВДС|ВПС|ЛІК|ВЛК|ВІДП|ВЗ';
+const LEAVE_TYPES = 'ВДП|ВДР|ВДО|ВДС|ВПС|ЛІК|ВЛК|ВІДП|ВЗ|СЗЧ';
 const DATE = '(\\d{1,2}\\.\\d{1,2}\\.\\d{4})';
 const SEP = '(?:\\s*(?:[-–—]|по|до)?\\s*' + DATE + ')?';
 
@@ -736,6 +740,9 @@ function compute(p, S) {
   const s30 = diff(raw30, leaveSet);
   const s50 = diff(diff(raw50, leaveSet), raw30);
   const s100 = diff(diff(diff(toSet(p.p100 || [P], P), leaveSet), raw30), raw50);
+  /* день → тип відсутності (для табеля) */
+  const leaveDay = new Map();
+  for (const l of p.leaves) for (let d = Math.max(l.a, P[0]); d <= Math.min(l.b, P[1]); d++) if (!leaveDay.has(d)) leaveDay.set(d, l.type);
   const notes = [...p.notes];
   if (S.autoNote) for (const l of p.leaves) {
     const a = Math.max(l.a, P[0]), b = Math.min(l.b, P[1]);
@@ -743,7 +750,7 @@ function compute(p, S) {
     const n = b - a + 1;
     notes.push(`${l.type} ${n} ${plDays(n)} з ${fd(a)}`);
   }
-  const res = { r30: setToRanges(s30), r50: setToRanges(s50), r100: setToRanges(s100), note: notes.join('\n') };
+  const res = { r30: setToRanges(s30), r50: setToRanges(s50), r100: setToRanges(s100), note: notes.join('\n'), sets: { s30, s50, s100, leaveDay } };
   if (!res.r30.n && !res.r50.n && !res.r100.n) p.warns.push({ t: 'немає жодного дня до виплати' });
   return res;
 }
@@ -936,7 +943,7 @@ async function preExport(kind) {
   const M = buildModel();
   if (!M.ok) { await errorBox('Некоректний період', 'Вкажіть правильні дати звітного періоду в налаштуваннях.'); return null; }
   if (!M.main.length && !M.add.length) {
-    const go = await confirmBox('Списки порожні', 'Не додано жодного військовослужбовця. Сформувати порожній рапорт?', { ok: 'Сформувати' });
+    const go = await confirmBox('Списки порожні', 'Не додано жодного військовослужбовця. Сформувати порожній документ?', { ok: 'Сформувати' });
     if (!go) return null;
   }
   if (M.errors) {
@@ -1091,6 +1098,154 @@ async function exportXlsx() {
   toast('XLSX сформовано ✔');
 }
 
+/* ================== XLSX: ТАБЕЛЬ ПО ДНЯХ ================== */
+const GRID_COLORS = {
+  100:   { fill: 'FF1E5E33', font: 'FFFFFFFF', label: 'до 100 000 — участь у бойових діях (заходах)' },
+  50:    { fill: 'FF1F4E79', font: 'FFFFFFFF', label: 'до 50 000 — у складі ОВУ' },
+  30:    { fill: 'FFC55A11', font: 'FFFFFFFF', label: 'до 30 000 — виконання бойових (спеціальних) завдань' },
+  'СЗЧ': { fill: 'FF8B0000', font: 'FFFFFFFF', label: 'СЗЧ' },
+  'ЛІК': { fill: 'FFF4B6B6', font: 'FF000000', label: 'ЛІК — лікування' },
+  leave: { fill: 'FFFFFFFF', font: 'FF7F7F7F', label: 'інші відсутності (ВДП, ВДР тощо)' },
+  empty: { fill: 'FFFFFFFF', font: 'FF000000', label: 'не нараховується' }
+};
+const WD_SHORT = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const colL = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+async function exportGrid() {
+  const M = await preExport('xlsx'); if (!M) return;
+  const S = M.S, P = S.period;
+  const days = []; for (let d = P[0]; d <= P[1]; d++) days.push(d);
+  const show50 = M.t50 > 0;
+  const C_D0 = 4, C_DN = C_D0 + days.length - 1;
+  const C30 = C_DN + 1;
+  const C50 = show50 ? C30 + 1 : null;
+  const C100 = (show50 ? C50 : C30) + 1;
+  const LAST = C100;
+
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Report 30/50/100';
+  const ws = wb.addWorksheet('Табель', {
+    pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+      margins: { left: .25, right: .25, top: .4, bottom: .4, header: .2, footer: .2 } }
+  });
+  const widths = [4.5, 16, 30, ...days.map(() => 4.6), 9];
+  if (show50) widths.push(9);
+  widths.push(9);
+  ws.columns = widths.map(w => ({ width: w }));
+
+  const thin = { style: 'thin', color: { argb: 'FF9E9E9E' } };
+  const B = { top: thin, left: thin, bottom: thin, right: thin };
+  const fill = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+  const cell = (r, c, v, o = {}) => {
+    const x = ws.getCell(r, c);
+    x.value = v;
+    x.font = { name: 'Times New Roman', size: o.size || 9, bold: !!o.bold, color: { argb: o.color || 'FF000000' } };
+    x.alignment = { horizontal: o.h || 'center', vertical: 'middle', wrapText: !!o.wrap };
+    if (o.fill) x.fill = fill(o.fill);
+    if (o.border !== false) x.border = B;
+    return x;
+  };
+  const merge = (r1, c1, r2, c2) => { if (r1 !== r2 || c1 !== c2) ws.mergeCells(r1, c1, r2, c2); };
+
+  let r = 1;
+  merge(r, 1, r, LAST);
+  cell(r, 1, `Табель участі військовослужбовців у бойових діях (заходах) та виконанні бойових (спеціальних) завдань у ${M.monthLoc} ${M.year} року (${fd(P[0])} – ${fd(P[1])})`,
+    { size: 12, bold: true, border: false, wrap: true });
+  ws.getRow(r).height = 32; r++;
+  ws.getRow(r).height = 6; r++;
+
+  /* --- шапка --- */
+  const h1 = r, h2 = r + 1, HF = 'FFD9E1F2', WF = 'FFBFBFBF';
+  merge(h1, 1, h2, 1); cell(h1, 1, '№ з/п', { bold: true, fill: HF, wrap: true, size: 8 });
+  merge(h1, 2, h2, 2); cell(h1, 2, 'Військове звання', { bold: true, fill: HF, wrap: true });
+  merge(h1, 3, h2, 3); cell(h1, 3, 'ПІБ', { bold: true, fill: HF });
+  days.forEach((d, k) => {
+    const dt = new Date(d * DAY), wd = dt.getUTCDay(), we = wd === 0 || wd === 6;
+    cell(h1, C_D0 + k, dt.getUTCDate(), { bold: true, fill: we ? WF : HF });
+    cell(h2, C_D0 + k, WD_SHORT[wd], { size: 7, fill: we ? WF : HF, color: we ? 'FFC00000' : 'FF000000' });
+  });
+  merge(h1, C30, h2, C30); cell(h1, C30, '30 000\n(діб)', { bold: true, fill: GRID_COLORS[30].fill, color: 'FFFFFFFF', wrap: true });
+  if (show50) { merge(h1, C50, h2, C50); cell(h1, C50, '50 000\n(діб)', { bold: true, fill: GRID_COLORS[50].fill, color: 'FFFFFFFF', wrap: true }); }
+  merge(h1, C100, h2, C100); cell(h1, C100, '100 000\n(діб)', { bold: true, fill: GRID_COLORS[100].fill, color: 'FFFFFFFF', wrap: true });
+  ws.getRow(h1).height = 22; ws.getRow(h2).height = 14;
+  r += 2;
+
+  /* --- рядки --- */
+  const dataStart = r;
+  const group = (title, list) => {
+    merge(r, 1, r, LAST);
+    cell(r, 1, title, { h: 'left', bold: true, fill: 'FFF2F2F2', size: 10 });
+    ws.getRow(r).height = 18; r++;
+    if (!list.length) {
+      merge(r, 1, r, LAST);
+      cell(r, 1, 'немає записів', { color: 'FF7F7F7F' });
+      ws.getRow(r).height = 16; r++;
+      return;
+    }
+    list.forEach((p, i) => {
+      const st = p.calc.sets;
+      cell(r, 1, i + 1);
+      cell(r, 2, p.rank, { h: 'left', wrap: true });
+      cell(r, 3, p.name, { h: 'left', wrap: true });
+      days.forEach((d, k) => {
+        let v = null, col = GRID_COLORS.empty;
+        if (st.s100.has(d)) { v = 100; col = GRID_COLORS[100]; }
+        else if (st.s50.has(d)) { v = 50; col = GRID_COLORS[50]; }
+        else if (st.s30.has(d)) { v = 30; col = GRID_COLORS[30]; }
+        else if (st.leaveDay.has(d)) { const t = st.leaveDay.get(d); v = t; col = GRID_COLORS[t] || GRID_COLORS.leave; }
+        cell(r, C_D0 + k, v, { size: 7, fill: col.fill, color: col.font, bold: typeof v === 'number' });
+      });
+      const rng = `${colL(C_D0)}${r}:${colL(C_DN)}${r}`;
+      cell(r, C30, { formula: `COUNTIF(${rng},30)`, result: p.calc.r30.n }, { bold: true });
+      if (show50) cell(r, C50, { formula: `COUNTIF(${rng},50)`, result: p.calc.r50.n }, { bold: true });
+      cell(r, C100, { formula: `COUNTIF(${rng},100)`, result: p.calc.r100.n }, { bold: true });
+      ws.getRow(r).height = 18;
+      r++;
+    });
+  };
+  group('1) Військовослужбовці підрозділу', M.main);
+  group('4) Військовослужбовці приряджені з інших підрозділів', M.add);
+  const dataEnd = r - 1;
+
+  /* --- разом --- */
+  merge(r, 1, r, C_DN);
+  cell(r, 1, 'Разом діб:', { h: 'right', bold: true, fill: 'FFF2F2F2' });
+  const sumF = (c, res) => cell(r, c, { formula: `SUM(${colL(c)}${dataStart}:${colL(c)}${dataEnd})`, result: res }, { bold: true, fill: 'FFF2F2F2' });
+  sumF(C30, M.t30); if (show50) sumF(C50, M.t50); sumF(C100, M.t100);
+  ws.getRow(r).height = 18;
+  r += 2;
+
+  /* --- легенда --- */
+  cell(r, 2, 'Умовні позначення:', { h: 'left', bold: true, border: false }); r++;
+  const legend = [[100, '100'], ...(show50 ? [[50, '50']] : []), [30, '30'], ['СЗЧ', 'СЗЧ'], ['ЛІК', 'ЛІК'], ['leave', 'ВДП…'], ['empty', '']];
+  for (const [k, txt] of legend) {
+    const g = GRID_COLORS[k];
+    cell(r, 2, txt, { fill: g.fill, color: g.font, bold: true, size: 8 });
+    cell(r, 3, g.label, { h: 'left', border: false, size: 9 });
+    ws.getRow(r).height = 15;
+    r++;
+  }
+
+  /* --- підпис --- */
+  r++;
+  const signLines = [...S.signPos.split('\n'), S.signRank];
+  signLines.forEach((l, i) => {
+    cell(r, 2, l, { h: 'left', border: false, size: 10 });
+    if (i === signLines.length - 1) {
+      const cN = Math.min(LAST, C_D0 + Math.max(0, days.length - 8));
+      cell(r, cN, S.signName, { h: 'left', border: false, size: 10 });
+    }
+    r++;
+  });
+
+  ws.views = [{ state: 'frozen', xSplit: 3, ySplit: h2 }];
+  ws.pageSetup.printArea = `A1:${colL(LAST)}${r}`;
+  if (S.repeatHdr) ws.pageSetup.printTitlesRow = `${h1}:${h2}`;
+
+  const buf = await wb.xlsx.writeBuffer();
+  download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `Табель_30_100_${M.mm}_${M.year}.xlsx`);
+  toast('Табель XLSX сформовано ✔');
+}
+
 /* ================== PDF ================== */
 const PDF_MARGIN = [20, 22, 20, 26];
 const PDF_PAD = 2;
@@ -1115,7 +1270,7 @@ async function exportPdf() {
       h(H_BN, { colSpan: 4 }), ...E(3), h(ovu, { colSpan: 4 }), ...E(3), h(H_100, { colSpan: 4 }), ...E(3), h('Примітка', { rowSpan: 3 })],
     [...E(3), h('до 30000', { colSpan: 2 }), {}, h('Кількість діб', { rowSpan: 2 }), h(H_BASIS, { rowSpan: 2 }),
       h('до 50000', { colSpan: 2 }), {}, h('Кількість діб', { rowSpan: 2 }), h('Орган ВУ', { rowSpan: 2 }),
-	      h('до 100000', { colSpan: 2 }), {}, h('Кількість діб', { rowSpan: 2 }), h(H_BASIS, { rowSpan: 2 }), {}],
+      h('до 100000', { colSpan: 2 }), {}, h('Кількість діб', { rowSpan: 2 }), h(H_BASIS, { rowSpan: 2 }), {}],
     [...E(3), h('з'), h('по'), {}, {}, h('з'), h('по'), {}, {}, h('з'), h('по'), {}, {}, {}]
   ];
   const data = rows => (rows.length ? rows : [Array(16).fill(' ')]).map(r =>
@@ -1305,6 +1460,7 @@ document.querySelectorAll('[data-tpl]').forEach(b => b.onclick = () => {
   ta.focus(); update();
 });
 $('btnXlsx').onclick = () => exportXlsx().catch(e => { console.error(e); errorBox('Помилка формування XLSX', e.message); });
+$('btnGrid').onclick = () => exportGrid().catch(e => { console.error(e); errorBox('Помилка формування табеля', e.message); });
 $('btnPdf').onclick = () => exportPdf().catch(e => { console.error(e); errorBox('Помилка формування PDF', e.message); });
 
 /* ---- масштаб прев'ю ---- */
