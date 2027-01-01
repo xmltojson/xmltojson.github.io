@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<!-- MIT License
+Copyright (c) 2025-2027 Yuliya Kolesnikova <0009-0000-6151-7415@orcid.org>
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ШвидкоПереклад – Tests</title>
+<meta name="description" content="Automated browser tests for the ШвидкоПереклад app: translation providers, daily limits, OCR, scan history, speech, search, backup and restore.">
+<meta name="author" content="Yuliya Kolesnikova">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0057b7">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%230057b7'/%3E%3Cpath d='M0 20h40v9a11 11 0 0 1-11 11H11A11 11 0 0 1 0 29z' fill='%23ffd700'/%3E%3Cpath d='m11 20 6 6 12-13' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#1a2332;--muted:#5d6872;--line:#e5e7eb;--brand:#0057b7;--ok:#1f8a4c;--err:#c0392b;--gold:#7a5600}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1000px;margin:auto;padding:24px 16px 60px}
+h1{margin:0 0 4px;font-size:26px}h2{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#drop{border:2px dashed #b8c4d6;text-align:center;padding:24px}
+#drop.over{border-color:var(--brand);background:#e8f0ff}
+button{font:inherit;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.pri{background:var(--brand);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+#sum{font-size:18px;font-weight:700}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px;display:flex}
+.bar i{display:block;height:100%}
+.test{display:grid;grid-template-columns:24px 1fr auto;gap:8px;padding:6px 0;border-top:1px solid #eef1f5}
+.test .ic{font-weight:800}
+.pass .ic{color:var(--ok)}.fail .ic{color:var(--err)}
+.msg{color:var(--err);font:12.5px ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.fix{font-size:13px;color:var(--gold)}
+.tag{font-size:11px;font-weight:700;background:#fff3c4;color:var(--gold);padding:1px 7px;border-radius:9px}
+body.onlyfail .pass{display:none}
+iframe{width:100%;height:600px;border:1px solid var(--line);border-radius:10px;background:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>ШвидкоПереклад – Tests</h1>
+<div class="muted">The app runs in an isolated frame with fake storage, network, speech, OCR and ZIP. Your saved translations and scans are not touched.</div>
+
+<div class="card" id="drop">
+  <b>Drop the app's HTML file here</b><br><br>
+  <input type="file" id="file" accept=".html,.htm,text/html">
+  <div class="muted" id="status" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <button class="pri" id="run" disabled>Run tests</button>
+    <label><input type="checkbox" id="only"> Failures only</label>
+    <span id="sum" role="status"></span>
+  </div>
+  <div class="bar"><i id="bOk" style="background:var(--ok)"></i><i id="bErr" style="background:var(--err)"></i></div>
+</div>
+
+<div id="out"></div>
+<div class="card"><h2>App under test</h2><div id="host"></div></div>
+</main>
+
+<script>
+'use strict';
+const q=s=>document.querySelector(s);
+const STORE='shvydkoperetlad_v3',USAGE='shvydkoperetlad_usage';
+let source='',win,doc,busy=false,DEFAULTS='';
+
+/* Runs inside the app frame, before the app's own script */
+function hook(){
+  const fake=(obj,key,value)=>Object.defineProperty(obj,key,{value,configurable:true,writable:true});
+
+  /* localStorage */
+  const store={};
+  window.__ls={full:false,getItem:k=>k in store?store[k]:null,
+    setItem(k,v){if(this.full)throw new Error('QuotaExceededError');store[k]=String(v)},
+    removeItem(k){delete store[k]},clear(){for(const k in store)delete store[k]}};
+  fake(window,'localStorage',window.__ls);
+
+  /* IndexedDB: real engine, separate database name */
+  const idb=window.indexedDB;
+  fake(window,'indexedDB',{open:(name,version)=>idb.open('__test__'+name,version)});
+
+  /* recorders */
+  window.__errors=[];
+  window.__reloads=0;
+  window.__reload=()=>{window.__reloads++};
+  window.__reset=()=>{
+    window.__ls.full=false;window.__ls.clear();
+    window.__now=null;window.__gate=null;window.__clipFail=false;window.__reloads=0;
+    window.__clicks=[];window.__blobs=[];window.__calls=[];window.__copied=[];window.__spoken=[];
+    window.__net={google:null,mymemory:null,libre:null};
+    window.__ocr={text:'Документ',fail:false,langs:[],terminated:0};
+  };
+  window.__reset();
+  addEventListener('error',e=>window.__errors.push(e.message));
+  addEventListener('unhandledrejection',e=>window.__errors.push(String(e.reason)));
+
+  /* downloads */
+  HTMLAnchorElement.prototype.click=function(){window.__clicks.push({href:this.href,download:this.download})};
+  const create=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=b=>{window.__blobs.push(b);return create(b)};
+
+  /* clipboard */
+  fake(navigator,'clipboard',{writeText:t=>{
+    if(window.__clipFail)return Promise.reject(new Error('NotAllowedError'));
+    window.__copied.push(t);return Promise.resolve();
+  }});
+
+  /* network. __net value: null = default answer, 'down' = offline, number = HTTP status, object = JSON answer */
+  const realFetch=window.fetch.bind(window);
+  window.fetch=async(url,opt)=>{
+    url=String(url);
+    if(url.startsWith('data:'))return realFetch(url,opt);
+    window.__calls.push({url,opt});
+    if(window.__gate)await window.__gate;
+    const u=new URL(url);
+    const host=u.hostname==='translate.googleapis.com'?'google':u.hostname==='api.mymemory.translated.net'?'mymemory':'libre';
+    const m=window.__net[host];
+    if(m==='down')throw new TypeError('Failed to fetch');
+    if(typeof m==='number')return new Response('',{status:m});
+    const text=host==='libre'?JSON.parse(opt.body).q:u.searchParams.get('q');
+    const answer=m||(host==='google'?[[[`[${u.searchParams.get('tl')}] ${text}`,text]]]:
+      host==='mymemory'?{responseStatus:200,responseData:{translatedText:'MM '+text}}:{translatedText:'LT '+text});
+    return new Response(JSON.stringify(answer),{status:200,headers:{'Content-Type':'application/json'}});
+  };
+
+  /* text to speech */
+  const voices=['en-GB','en-US','uk-UA','de-DE','pl-PL'].map(lang=>({lang,name:'Voice '+lang}));
+  fake(window,'speechSynthesis',{getVoices:()=>voices,addEventListener(){},removeEventListener(){},
+    cancel(){},resume(){},speak(u){window.__spoken.push(u)}});
+  fake(window,'SpeechSynthesisUtterance',class{constructor(text){this.text=text}});
+
+  /* speech recognition */
+  fake(window,'SpeechRecognition',class{start(){} stop(){this.onend?.()}});
+
+  /* OCR */
+  window.Tesseract={createWorker:async(lang,oem,opt)=>{
+    window.__ocr.langs.push(lang);
+    return{
+      recognize:async()=>{
+        if(window.__ocr.fail)throw new Error('OCR failed');
+        opt.logger({status:'recognizing text',progress:.5});
+        return{data:{text:window.__ocr.text}};
+      },
+      terminate:async()=>{window.__ocr.terminated++}
+    };
+  }};
+
+  /* ZIP: same calls as JSZip, stored as JSON */
+  window.JSZip=class JSZip{
+    constructor(){this.data={}}
+    file(name,content){
+      if(arguments.length===1)return name in this.data?{async:async()=>this.data[name]}:null;
+      this.data[name]=content;return this;
+    }
+    folder(name){return{file:(n,c)=>this.file(name+'/'+n,c)}}
+    async generateAsync(){return new Blob([JSON.stringify(this.data)])}
+    static async loadAsync(f){const z=new JSZip();z.data=JSON.parse(await f.text());return z}
+  };
+
+  /* clock */
+  const Real=Date;
+  window.Date=class extends Real{
+    constructor(...a){if(a.length||window.__now===null)super(...a);else super(window.__now)}
+    static now(){return window.__now===null?Real.now():window.__now}
+  };
+}
+
+/* ---------- helpers ---------- */
+const app=code=>win.eval(code);          // reaches the app's top-level const/let
+const S=()=>app('state');
+const $=s=>doc.querySelector(s);
+const assert=(c,m='Condition is false')=>{if(!c)throw new Error(m)};
+const eq=(a,b,m='')=>{const x=JSON.stringify(a),y=JSON.stringify(b);if(x!==y)throw new Error(`${m?m+': ':''}expected ${y}, got ${x}`)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function rejects(p,m){let ok=false;try{await p}catch(e){ok=true}assert(ok,m||'Expected an error')}
+async function waitFor(f,m='condition'){
+  const end=performance.now()+3000;
+  while(performance.now()<end){if(f())return;await sleep(15)}
+  throw new Error('Timed out waiting for '+m);
+}
+const click=s=>{const e=$(s);assert(e,'Element not found: '+s);e.click()};
+function type(s,v){const e=$(s);assert(e,'Element not found: '+s);e.value=v;e.dispatchEvent(new win.Event('input',{bubbles:true}))}
+function pick(s,v){const e=$(s);assert(e,'Element not found: '+s);e.value=v;e.dispatchEvent(new win.Event('change',{bubbles:true}))}
+const toast=()=>$('#toast').textContent;
+const stored=(k=STORE)=>JSON.parse(win.__ls.getItem(k));
+const dialog=()=>$('#modalOverlay').classList.contains('show');
+async function answer(yes=true){
+  await waitFor(dialog,'dialog');
+  const b=[...doc.querySelectorAll('#modalFooter .btn')];
+  (yes?b.at(-1):b[0]).click();
+}
+const entry=(o={})=>({src:'Привіт',tgt:'Hello',srcLang:'uk',tgtLang:'en',context:'general',time:Date.now(),...o});
+const scan=(o={})=>({id:'scan_1',time:Date.now(),image:null,thumb:null,ocrText:'Паспорт',translation:'Passport',provider:'Test',srcLang:'uk',tgtLang:'en',...o});
+const scans=()=>app('scanGetAll()');
+async function png(w=400,h=200){
+  const c=doc.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').fillRect(0,0,w,h);
+  const b=await new Promise(r=>c.toBlob(r,'image/png'));
+  return new win.File([b],'photo.png',{type:'image/png'});
+}
+const addPhoto=async()=>app('handleImageFile')(await png());
+const zip=files=>new win.File([JSON.stringify(files)],'backup.zip');
+/* Starts a restore and confirms the dialog if one appears */
+async function restore(f,yes=true){
+  let done=false;
+  const p=app('restoreFromZip')(f).finally(()=>{done=true});
+  await waitFor(()=>done||dialog(),'restore dialog');
+  if(!done)await answer(yes);
+  await p;
+}
+async function speakStarted(n=1){await waitFor(()=>win.__spoken.length===n,'speech to start')}
+
+/* ---------- tests ---------- */
+const tests=[];let group='';
+const test=(name,fn)=>tests.push({group,name,fn});
+const bug=(name,fix,fn)=>tests.push({group,name,fn,fix});
+
+group='Startup and data';
+test('App loads without script errors',()=>eq(win.__errors,[]));
+test('Every language has a flag, name, OCR model and speech code',()=>{
+  for(const l of ['uk','en','pl','de','cs'])
+    for(const m of ['FLAG_SVGS','LANG_NAMES','TESSERACT_LANGS','SPEECH_LANG_MAP','LANG_LABELS.translate','LANG_LABELS.photoSrc'])
+      assert(app(m)[l],`${m}.${l} missing`);
+});
+test('Every phrase is translated into all languages',()=>{
+  const P=app('PHRASES');
+  for(const c in P)P[c].forEach((p,i)=>{for(const l of ['uk','en','pl','de','cs'])assert(p[l]?.trim(),`${c}[${i}].${l} missing`)});
+});
+test('Phrase categories and contexts match their buttons',()=>{
+  const ids=(s,k)=>[...doc.querySelectorAll(s)].map(e=>e.dataset[k]).sort();
+  eq(ids('#phraseCategories .tag','cat'),Object.keys(app('PHRASES')).sort());
+  eq(ids('#contextTags .tag','ctx'),Object.keys(app('CONTEXT_HINTS')).sort());
+});
+test('Language lists are filled',()=>{
+  const v=s=>[...$(s).options].map(o=>o.value);
+  for(const s of ['#srcLang','#tgtLang','#photoTgtLang','#photoSrcLang'])eq(v(s),['uk','en','pl','de','cs'],s);
+  eq(v('#phraseLang'),['en','pl','de','cs']);
+});
+test('Every tab opens alone and is remembered',()=>{
+  for(const t of ['photo','phrases','saved','history','scans','translate']){
+    click(`.tab[data-tab="${t}"]`);
+    eq([...doc.querySelectorAll('.tab-content:not(.hidden)')].map(e=>e.id),['tab-'+t]);
+    eq(stored().activeTab,t);
+  }
+});
+test('Saved state is loaded, damaged lists are repaired',()=>{
+  win.__ls.setItem(STORE,JSON.stringify({srcLang:'pl',history:null,saved:'x',photoData:'old'}));
+  app('loadState()');
+  eq([S().srcLang,S().history,S().saved,'photoData' in S()],['pl',[],[],false]);
+});
+
+group='Dates and limits';
+test('Friendly dates',()=>{
+  const now=new Date(2026,4,20,15,0).getTime(),f=app('formatFriendlyDate'),min=60000;win.__now=now;
+  eq([f(0),f(now-10000),f(now-5*min),f(now-180*min)],['','щойно','5 хв тому','3 год тому']);
+  assert(f(now-480*min).startsWith('сьогодні о '),f(now-480*min));
+  assert(f(now-1200*min).startsWith('вчора о '),f(now-1200*min));
+  assert(f(new Date(2025,0,5).getTime()).includes('2025'));
+});
+bug('50 seconds ago is not shown as "0 minutes ago"','In formatFriendlyDate, change diffSec < 45 to diffSec < 60.',()=>{
+  const now=new Date(2026,4,20,15,0).getTime();win.__now=now;
+  eq(app('formatFriendlyDate')(now-50000),'щойно');
+});
+test('Time until reset',()=>{win.__now=new Date(2026,4,20,21,30).getTime();eq(app('formatResetTime()'),'2 год 30 хв')});
+test('Limits stop at the maximum and reset the next day',()=>{
+  win.__now=new Date(2026,4,20,12).getTime();
+  app('usage={date:todayStr(),translate:LIMITS.translate-1,scan:LIMITS.scan}');
+  eq([app('canUse')('translate'),app('canUse')('scan')],[true,false]);
+  app('incrementUsage')('translate');eq(app('canUse')('translate'),false);
+  eq(stored(USAGE).translate,app('LIMITS').translate);
+  win.__now=new Date(2026,4,21,0,1).getTime();
+  eq([app('canUse')('translate'),app('canUse')('scan'),app('usage').translate],[true,true,0]);
+});
+test('Translation at the limit shows a dialog and sends nothing',async()=>{
+  app('usage.translate=LIMITS.translate');type('#srcText','Привіт');
+  const p=app('doTranslate()');await answer();await p;
+  eq([win.__calls.length,S().history.length],[0,0]);
+});
+
+group='Translation providers';
+test('Google is used first and segments are joined',async()=>{
+  win.__net.google=[[['Hello. ','Привіт. '],['How are you?','Як справи?'],[null,null]]];
+  eq(await app('translate')('Привіт. Як справи?','uk','en'),{translation:'Hello. How are you?',provider:'Google Translate'});
+  eq(win.__calls.length,1);
+});
+test('Text and languages are encoded correctly',async()=>{
+  const text='a & b = 100% ? #1\nґ';await app('translate')(text,'uk','de');
+  const p=new URL(win.__calls[0].url).searchParams;
+  eq([p.get('q'),p.get('sl'),p.get('tl')],[text,'uk','de']);
+});
+test('MyMemory is the first fallback',async()=>{
+  win.__net.google=429;
+  eq(await app('translate')('Тест','uk','en'),{translation:'MM Тест',provider:'MyMemory'});
+  eq(new URL(win.__calls[1].url).searchParams.get('langpair'),'uk|en');
+});
+test('LibreTranslate is used when MyMemory reports an error',async()=>{
+  win.__net.google='down';win.__net.mymemory={responseStatus:403,responseDetails:'LIMIT'};
+  eq((await app('translate')('Тест','uk','en')).provider,'LibreTranslate');
+});
+test('Error when every provider is down',async()=>{
+  win.__net={google:'down',mymemory:'down',libre:'down'};
+  await rejects(app('translate')('Тест','uk','en'));
+});
+test('Empty text and identical languages need no network',async()=>{
+  eq((await app('translate')('  ','uk','en')).translation,'');
+  eq((await app('translate')('Тест','uk','uk')).translation,'Тест');
+  eq(win.__calls.length,0);
+});
+
+group='Translate tab';
+test('Translation fills the result, history and usage',async()=>{
+  type('#srcText','  Привіт  ');await app('doTranslate()');
+  eq([$('#tgtText').value,$('#providerBadge').textContent],['[en] Привіт','Google Translate']);
+  assert(!$('#providerInfo').classList.contains('hidden'),'Provider is hidden');
+  const h=stored().history[0];
+  eq([h.src,h.tgt,h.srcLang,h.tgtLang,h.context],['Привіт','[en] Привіт','uk','en','general']);
+  eq([app('usage').translate,$('#translateBtn').disabled],[1,false]);
+});
+test('Empty input is rejected',async()=>{
+  type('#srcText','   ');await app('doTranslate()');
+  eq(win.__calls.length,0);assert($('#toast').classList.contains('warn'));
+});
+test('Failed translation is shown and not counted',async()=>{
+  win.__net={google:'down',mymemory:'down',libre:'down'};type('#srcText','Тест');
+  const p=app('doTranslate()');await answer();await p;
+  eq([app('usage').translate,S().history.length,$('#translateBtn').disabled],[0,0,false]);
+});
+test('History keeps at most 200 entries',async()=>{
+  S().history=Array.from({length:200},(_,i)=>entry({src:'n'+i}));
+  type('#srcText','Новий');await app('doTranslate()');
+  eq([S().history.length,S().history[0].src,S().history.at(-1).src],[200,'Новий','n198']);
+});
+test('Swap exchanges languages and texts',()=>{
+  type('#srcText','Привіт');type('#tgtText','Hello');click('#swapBtn');
+  eq(['#srcLang','#tgtLang','#srcText','#tgtText'].map(s=>$(s).value),['en','uk','Hello','Привіт']);
+});
+test('Context shows its note',()=>{
+  click('[data-ctx="legal"]');
+  eq([S().context,$('#contextNote').textContent],['legal',app('CONTEXT_HINTS').legal]);
+  click('[data-ctx="general"]');assert($('#contextNote').classList.contains('hidden'));
+});
+test('Save button adds and removes a translation',()=>{
+  type('#srcText','Привіт');type('#tgtText','Hello');
+  click('#saveBtn');eq(stored().saved.length,1);assert($('#saveBtn').classList.contains('saved'));
+  click('#saveBtn');eq(stored().saved.length,0);assert(!$('#saveBtn').classList.contains('saved'));
+});
+test('Copy uses the edited translation',()=>{type('#tgtText','Edited');click('#copyBtn');eq(win.__copied,['Edited'])});
+bug('Editing the source updates the save button','Call updateSaveButton() in the srcText oninput handler too.',()=>{
+  type('#srcText','Привіт');type('#tgtText','Hello');click('#saveBtn');
+  type('#srcText','Інший текст');
+  assert(!$('#saveBtn').classList.contains('saved'),'Button still says "saved" for a different text');
+});
+bug('Changing the language during a request keeps the history correct','In doTranslate, copy state.srcLang and state.tgtLang to local constants before await and use them in history.unshift.',async()=>{
+  let open;win.__gate=new Promise(r=>{open=r});
+  type('#srcText','Привіт');const p=app('doTranslate()');
+  pick('#tgtLang','de');open();await p;
+  eq(S().history[0].tgtLang,'en','language of an English translation');
+});
+bug('Failed copy is not reported as success','Await navigator.clipboard.writeText() and show an error toast if it fails or is unavailable.',async()=>{
+  win.__clipFail=true;type('#tgtText','Hello');click('#copyBtn');await sleep(50);
+  assert(!$('#toast').classList.contains('success'),'Success message shown although nothing was copied');
+});
+bug('Full storage is reported','Catch the error in saveState(), return false, show an error toast and skip the success message.',()=>{
+  type('#srcText','Привіт');type('#tgtText','Hello');win.__ls.full=true;click('#saveBtn');
+  assert(/error|warn/.test($('#toast').className),'No error shown although nothing was saved');
+});
+
+group='History, saved and search';
+test('Search filters history and shows the count',()=>{
+  S().history=[entry(),entry({src:'Лікар',tgt:'Doctor'})];click('[data-tab="history"]');
+  eq($('#historyCount').textContent,'2');
+  type('#historySearch','DOCT');
+  eq([doc.querySelectorAll('#historyList .history-item').length,$('#historyCount').textContent,$('#historyList mark').textContent],[1,'1 з 2','Doct']);
+  type('#historySearch','zzz');assert($('#historyList .empty-state'));
+});
+test('Special characters in a search are safe',()=>{
+  S().history=[entry({src:'Ціна (10)'})];click('[data-tab="history"]');type('#historySearch','(10');
+  eq($('#historyList mark').textContent,'(10');
+});
+test('History entry opens in the translator',()=>{
+  S().history=[entry({tgt:'Cześć',tgtLang:'pl',context:'medical'})];click('[data-tab="history"]');click('#historyList .history-item');
+  eq([S().activeTab,$('#srcText').value,$('#tgtText').value,$('#tgtLang').value,S().context],['translate','Привіт','Cześć','pl','medical']);
+});
+test('Saved entry can be copied, opened and deleted',()=>{
+  S().saved=[entry()];click('[data-tab="saved"]');
+  click('#savedList [data-action="copy"]');eq(win.__copied,['Hello']);
+  click('#savedList [data-action="open"]');eq([S().activeTab,$('#tgtText').value],['translate','Hello']);
+  click('[data-tab="saved"]');click('#savedList [data-action="del"]');eq(stored().saved,[]);
+});
+test('Clearing history needs confirmation',async()=>{
+  S().history=[entry()];
+  click('#clearHistBtn');await answer(false);await sleep(250);eq(S().history.length,1);
+  click('#clearHistBtn');await answer(true);await waitFor(()=>S().history.length===0,'empty history');
+});
+test('HTML in a translation is not executed',()=>{
+  const x='<img src=x onerror="window.__xss=1">';
+  S().history=[entry({src:x,tgt:x})];S().saved=[entry({src:x,tgt:x})];
+  app('renderHistory()');app('renderSaved()');
+  eq(doc.querySelectorAll('#historyList img,#savedList img').length,0);
+});
+bug('HTML in the context field is not executed','In renderHistory, use escapeHtml(h.context). A prepared backup file can otherwise inject code.',()=>{
+  S().history=[entry({context:'<img src="data:," alt="x">'})];app('renderHistory()');
+  eq(doc.querySelectorAll('#historyList img').length,0,'injected elements');
+});
+bug('Search highlighting does not damage "&"','In highlightMatch, split the original text at matches first, then escape each part.',()=>{
+  S().history=[entry({src:'Tom & Jerry'})];click('[data-tab="history"]');type('#historySearch','m');
+  eq($('#historyList .history-text').textContent,'Tom & Jerry');
+});
+
+group='Photo and OCR';
+test('Photo is stored and can be removed',async()=>{
+  await addPhoto();
+  assert(S().hasPhoto&&!$('#photoPreview').classList.contains('hidden'),'Preview is hidden');
+  assert(await app('idbGet(IDB_PHOTO_KEY)'),'Photo not stored');
+  await app('removePhoto()');
+  assert(!S().hasPhoto&&$('#photoPreview').classList.contains('hidden'),'Preview is visible');
+  eq((await app('idbGet(IDB_PHOTO_KEY)'))===undefined,true);
+});
+test('Other file types are rejected',async()=>{
+  await app('handleImageFile')(new win.File(['x'],'a.txt',{type:'text/plain'}));
+  eq(S().hasPhoto,false);assert($('#toast').classList.contains('error'));
+});
+test('Thumbnail keeps the proportions',async()=>{
+  const url=await app('makeThumbnail')(await png(400,200),160);
+  assert(url?.startsWith('data:image/jpeg'),'No JPEG');
+  const i=new Image();i.src=url;await i.decode();eq([i.width,i.height],[160,80]);
+});
+test('OCR recognises, translates and archives',async()=>{
+  await addPhoto();pick('#photoTgtLang','de');await app('doOCR()');
+  eq([win.__ocr.langs,win.__ocr.terminated],[['ukr'],1]);
+  assert($('#ocrResult').value.includes('Документ')&&$('#ocrResult').value.includes('[de] Документ'),$('#ocrResult').value);
+  const all=await scans();
+  eq([all.length,all[0].ocrText,all[0].translation,all[0].tgtLang],[1,'Документ','[de] Документ','de']);
+  assert(all[0].image&&all[0].thumb,'Image or thumbnail missing');
+  eq([app('usage').scan,$('#ocrBtn').disabled],[1,false]);
+});
+test('OCR text is kept when translation fails',async()=>{
+  win.__net={google:'down',mymemory:'down',libre:'down'};await addPhoto();await app('doOCR()');
+  assert($('#ocrResult').value.includes('Документ')&&$('#ocrResult').value.includes('Переклад недоступний'));
+  eq((await scans())[0].ocrText,'Документ');
+});
+test('OCR needs a photo and respects the limit',async()=>{
+  await app('doOCR()');eq(win.__ocr.langs.length,0);
+  await addPhoto();app('usage.scan=LIMITS.scan');
+  const p=app('doOCR()');await answer();await p;eq(win.__ocr.langs.length,0);
+});
+bug('Photo without text is not archived as a success','In doOCR, if cleanText is empty, show a warning and return before translating and saving.',async()=>{
+  win.__ocr.text=' \n ';await addPhoto();
+  let done=false;const p=app('doOCR()').finally(()=>{done=true});
+  await waitFor(()=>done||dialog(),'OCR to finish');if(!done)await answer();await p;
+  eq((await scans()).length,0,'empty scans');
+});
+bug('OCR worker is released after an error','In performOCR, put recognize() in try and worker.terminate() in finally.',async()=>{
+  win.__ocr.fail=true;await addPhoto();
+  const p=app('doOCR()');await answer();await p;
+  eq(win.__ocr.terminated,1,'terminated workers');
+});
+bug('OCR speech reads only the translation','Store the translation separately and pass it to TTS.speak. Now the labels and the original text are read with the target voice.',async()=>{
+  await addPhoto();await app('doOCR()');click('#speakOcrBtn');await speakStarted();
+  eq(win.__spoken[0].text,'[en] Документ');
+});
+bug('The same photo can be chosen again after removal','Set e.target.value = \'\' at the end of the fileInput and cameraInput onchange handlers.',async()=>{
+  const dt=new win.DataTransfer();dt.items.add(await png());
+  $('#fileInput').files=dt.files;$('#fileInput').dispatchEvent(new win.Event('change'));
+  await waitFor(()=>S().hasPhoto,'photo');await app('removePhoto()');
+  eq($('#fileInput').files.length,0,'files left in the input');
+});
+
+group='Scan history';
+test('Only the newest 100 scans are kept',async()=>{
+  for(let i=0;i<102;i++)await app('scanAdd')(scan({id:'s'+i,time:1000+i}));
+  await app('scanTrim()');const all=await scans();
+  eq([all.length,all[0].id,all.at(-1).id],[100,'s101','s2']);
+});
+test('Scans can be searched and reused',async()=>{
+  await app('scanAdd')(scan());await app('scanAdd')(scan({id:'scan_2',ocrText:'Рахунок',translation:'Invoice',tgtLang:'pl'}));
+  await app('refreshScans()');type('#scanSearch','invoice');
+  eq([doc.querySelectorAll('.scan-item').length,$('#scanCount').textContent],[1,'1 з 2']);
+  click('.scan-item [data-action="reuse"]');
+  eq([S().activeTab,$('#srcText').value,$('#tgtText').value,$('#tgtLang').value],['translate','Рахунок','Invoice','pl']);
+});
+test('Scan is deleted only after confirmation',async()=>{
+  await app('scanAdd')(scan());await app('refreshScans()');
+  click('.scan-item [data-action="del"]');await answer(false);await sleep(250);eq((await scans()).length,1);
+  click('.scan-item [data-action="del"]');await answer(true);
+  await waitFor(()=>!$('.scan-item'),'scan removal');eq((await scans()).length,0);
+});
+
+group='Speech and phrases';
+test('Exact voice is preferred, missing voice still speaks',async()=>{
+  app('TTS').speak({text:' Hello ',lang:'en'});await speakStarted();
+  eq([win.__spoken[0].text,win.__spoken[0].lang,win.__spoken[0].voice.lang],['Hello','en-US','en-US']);
+  app('TTS').speak({text:'Ahoj',lang:'cs'});await speakStarted(2);
+  eq([win.__spoken[1].lang,win.__spoken[1].voice],['cs-CZ',undefined]);
+});
+test('Speech ends, and a second click stops it',async()=>{
+  type('#tgtText','Hello');click('#speakBtn');await speakStarted();
+  assert(app('TTS').isSpeaking());win.__spoken[0].onend();assert(!app('TTS').isSpeaking(),'Still speaking after the end');
+  click('#speakBtn');await speakStarted(2);click('#speakBtn');
+  await sleep(30);assert(!app('TTS').isSpeaking(),'Second click did not stop');eq(win.__spoken.length,2);
+});
+test('Changing the tab stops speech',async()=>{
+  type('#tgtText','Hello');click('#speakBtn');await speakStarted();
+  click('[data-tab="history"]');assert(!app('TTS').isSpeaking());
+});
+test('Phrases follow category and language, click copies and speaks',async()=>{
+  click('[data-tab="phrases"]');click('[data-cat="work"]');pick('#phraseLang','de');
+  const P=app('PHRASES').work;
+  eq(doc.querySelectorAll('.phrase-card').length,P.length);
+  click('.phrase-card');await speakStarted();
+  eq([win.__copied,win.__spoken[0].text,win.__spoken[0].lang],[[P[0].de],P[0].de,'de-DE']);
+});
+test('Voice input fills the source text',()=>{
+  click('#micBtn');eq(app('recognition').lang,'uk-UA');assert($('#micBtn').classList.contains('speaking'));
+  app('recognition').onresult({results:[[{transcript:'Добрий '}],[{transcript:'день'}]]});
+  eq([$('#srcText').value,S().srcText],['Добрий день','Добрий день']);
+  click('#micBtn');assert(!$('#micBtn').classList.contains('speaking'));eq(stored().srcText,'Добрий день');
+});
+test('Blocked microphone shows an error',()=>{
+  click('#micBtn');app('recognition').onerror({error:'not-allowed'});
+  assert($('#toast').classList.contains('error'));eq(app('isListening'),false);
+});
+bug('Speak button changes to "Stop" while speaking','In TTS.speak, set if(button) button._speakToken = myToken before notify(). Now the token is set after the button was already updated.',async()=>{
+  type('#tgtText','Hello');click('#speakBtn');await speakStarted();
+  assert($('#speakBtn').classList.contains('speaking'),`Button shows "${$('#speakBtn').textContent}"`);
+});
+bug('Phrase card stays highlighted while speaking','Same fix as the speak button: set the token in TTS.speak before notify().',async()=>{
+  click('[data-tab="phrases"]');click('.phrase-card');await speakStarted();
+  assert($('.phrase-card').classList.contains('speaking'),'Highlight disappeared');
+});
+
+group='Backup and restore';
+test('Archive name contains date and time',()=>{
+  win.__now=new Date(2026,2,5,7,8).getTime();eq(app('buildArchiveName()'),'shvydkopereklad_2603050708');
+});
+test('Backup and restore return all data',async()=>{
+  const img=await png();
+  S().history=[entry()];S().saved=[entry({tgt:'Hi'})];await app('handleImageFile')(img);
+  await app('scanAdd')(scan({image:img}));
+  await app('backupToZip()');
+  assert(/^shvydkopereklad_\d{10}\.zip$/.test(win.__clicks[0]?.download),'Wrong file name');
+  const f=win.__blobs.at(-1);
+  await app('removePhoto()');await app('scanClear()');S().history=[];S().saved=[];
+  await restore(f);
+  eq([S().history[0].tgt,S().saved[0].tgt,S().hasPhoto],['Hello','Hi',true]);
+  eq((await app('idbGet(IDB_PHOTO_KEY)')).size,img.size,'photo size');
+  const all=await scans();eq([all.length,all[0].ocrText,all[0].image.size],[1,'Паспорт',img.size]);
+  eq(stored().history.length,1);
+});
+test('Cancelled restore changes nothing',async()=>{
+  S().history=[entry()];await restore(zip({'state.json':'{"history":[]}'}),false);eq(S().history.length,1);
+});
+test('Damaged archive keeps the data',async()=>{
+  await app('scanAdd')(scan());await restore(new win.File(['broken'],'x.zip'));
+  eq((await scans()).length,1);assert($('#toast').classList.contains('error'));
+});
+bug('Foreign ZIP does not delete scans','In restoreFromZip, check manifest.json and state.json before changing anything. Now any valid ZIP erases the scans and reports success.',async()=>{
+  await app('scanAdd')(scan());await restore(zip({'hello.txt':'Hello'}));
+  eq((await scans()).length,1,'scans after restoring a foreign ZIP');
+});
+bug('Restore without a photo removes the old preview','In restoreUI, add an else branch that hides the preview when state.hasPhoto is false, and always set ocrResult.',async()=>{
+  await addPhoto();
+  await restore(zip({'state.json':'{"hasPhoto":false}','scans.json':'[]','manifest.json':JSON.stringify({app:'ШвидкоПереклад',version:3})}));
+  assert($('#photoPreview').classList.contains('hidden'),'Old photo is still visible');
+});
+
+group='Dialogs, tips and reset';
+test('Escape cancels a dialog',async()=>{
+  const p=app('confirmModal')('T','B');await waitFor(dialog,'dialog');
+  doc.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+  eq(await p,false);assert(!dialog());
+});
+bug('Enter on "Cancel" does not confirm','In keyHandler, ignore Enter when a button has focus. Now Enter on Cancel can confirm a deletion.',async()=>{
+  const p=app('confirmModal')('T','B',{danger:true});await waitFor(dialog,'dialog');await sleep(130);
+  const cancel=$('#modalFooter .btn');cancel.focus();
+  cancel.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  cancel.click(); // browsers fire this click after Enter on a focused button
+  eq(await p,false);
+});
+test('Tips can be selected',()=>{
+  click('.tips-dot[data-tip="3"]');
+  eq([$('#tipsText').textContent,$('.tips-dot.active').dataset.tip],[app('TIPS')[3].text,'3']);
+});
+test('Closed tips stay closed',()=>{
+  click('#tipsClose');assert($('#tipsBar').classList.contains('hidden'));
+  eq(win.__ls.getItem('shvydkoperetlad_tips_hidden'),'1');
+});
+test('Info dialog lists the available voices',async()=>{
+  click('#infoBtn');await waitFor(dialog,'dialog');
+  assert($('#modalBody').textContent.includes('Voice uk-UA'));await answer();await sleep(220);
+});
+test('Delete all needs confirmation and clears every store',async()=>{
+  await addPhoto();await app('scanAdd')(scan());
+  click('#clearAllBtn');await answer(false);await sleep(250);eq((await scans()).length,1);
+  click('#clearAllBtn');await answer(true);await waitFor(()=>win.__reloads===1,'reload');
+  eq([win.__ls.getItem(STORE),win.__ls.getItem(USAGE),(await scans()).length],[null,null,0]);
+  eq((await app('idbGet(IDB_PHOTO_KEY)'))===undefined,true);
+});
+
+/* ---------- runner ---------- */
+function prepare(html){
+  return html
+    .replace(/<script[^>]*>\s*;?window\.NREUM[\s\S]*?<\/script>/i,'')        // no telemetry from tests
+    .replace(/<script\b[^>]*\bsrc=[^>]*>\s*<\/script>/gi,'')                 // CDN libraries are faked
+    .replace(/location\.reload\(\)/g,'window.__reload()')
+    .replace(/<head[^>]*>/i,m=>m+`<script>(${hook})()<\/script>`);
+}
+async function loadApp(){
+  await new Promise((res,rej)=>{
+    const f=document.createElement('iframe');f.title='App under test';
+    const timer=setTimeout(()=>rej(new Error('App did not load')),10000);
+    f.onload=()=>{clearTimeout(timer);win=f.contentWindow;doc=f.contentDocument;res()};
+    f.srcdoc=prepare(source);
+    q('#host').replaceChildren(f);
+  });
+  await waitFor(()=>win.__ls.getItem(STORE),'app initialisation'); // init() is async and saves last
+  DEFAULTS=JSON.stringify(S());
+}
+async function resetApp(){
+  if(dialog()){doc.dispatchEvent(new win.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await sleep(230)}
+  if(app('isListening'))app('toggleMic()');
+  app('TTS.stop()');
+  win.__reset();
+  app(`state=${DEFAULTS};usage={date:todayStr(),translate:0,scan:0};searchQueries={history:'',saved:'',scan:''};scansCache=[]`);
+  await app('removePhoto()');
+  await app('idbClearStore()');
+  await app('scanClear()');
+  for(const s of ['#historySearch','#savedSearch','#scanSearch','#fileInput','#cameraInput'])$(s).value='';
+  $('#providerInfo').classList.add('hidden');
+  $('#tipsBar').classList.remove('hidden');
+  app('switchTab')('translate');
+  await app('restoreUI()');
+  app('renderHistory();renderSaved();renderScans()');
+  $('#toast').className='toast';$('#toast').textContent='';
+}
+function show(r){
+  let g=[...document.querySelectorAll('#out .card')].find(x=>x.dataset.g===r.group);
+  if(!g){g=document.createElement('div');g.className='card';g.dataset.g=r.group;
+    const h=document.createElement('h2');h.textContent=r.group;g.append(h);q('#out').append(g)}
+  const row=document.createElement('div');row.className='test '+(r.error?'fail':'pass');
+  const add=(p,c,s)=>{const e=document.createElement('div');e.className=c;e.textContent=s;p.append(e);return e};
+  add(row,'ic',r.error?'✕':'✓');
+  const mid=add(row,'','');add(mid,'',r.name);
+  if(r.error){add(mid,'msg',r.error);if(r.fix)add(mid,'fix','Fix: '+r.fix)}
+  const right=add(row,'','');if(r.fix)add(right,'tag',r.error?'BUG':'FIXED');
+  g.append(row);
+}
+async function run(){
+  if(busy||!source)return;
+  busy=true;q('#run').disabled=true;q('#out').replaceChildren();q('#sum').textContent='Loading…';
+  q('#bOk').style.width=q('#bErr').style.width='0';
+  let ok=0,bad=0,known=0;
+  try{
+    await loadApp();
+    for(const t of tests){
+      let error='';
+      try{if(t!==tests[0])await resetApp();await t.fn()}catch(e){error=String(e?.message||e)}
+      if(error){bad++;if(t.fix)known++}else ok++;
+      show({...t,error});
+      q('#sum').textContent=`${ok} passed · ${bad} failed${known?` (${known} marked BUG)`:''} · ${ok+bad}/${tests.length}`;
+      q('#bOk').style.width=ok/tests.length*100+'%';q('#bErr').style.width=bad/tests.length*100+'%';
+    }
+    try{await resetApp()}catch(e){}
+  }catch(e){q('#sum').textContent='Error: '+e.message}
+  busy=false;q('#run').disabled=false;
+}
+function useSource(text,name){
+  if(!/function translateMyMemory\(/.test(text)||!text.includes(STORE)){q('#status').textContent=`${name} is not the ШвидкоПереклад app.`;return false}
+  source=text;q('#status').textContent='Loaded: '+name;q('#run').disabled=false;run();return true;
+}
+const readFile=async f=>{if(f&&!busy)useSource(await f.text(),f.name)};
+q('#file').onchange=e=>{readFile(e.target.files[0]);e.target.value=''};
+q('#run').onclick=run;
+q('#only').onchange=e=>document.body.classList.toggle('onlyfail',e.target.checked);
+for(const ev of ['dragover','dragleave','drop'])q('#drop').addEventListener(ev,e=>{
+  e.preventDefault();q('#drop').classList.toggle('over',ev==='dragover');
+  if(ev==='drop')readFile(e.dataTransfer.files[0]);
+});
+(async()=>{
+  if(!location.protocol.startsWith('http')){q('#status').textContent='Choose the app file to start.';return}
+  const name=new URLSearchParams(location.search).get('app')||'index.html';
+  try{const r=await fetch(name,{cache:'no-store'});if(r.ok&&useSource(await r.text(),name))return}catch(e){}
+  q('#status').textContent=`Could not load ${name}. Choose the app file.`;
+})();
+</script>
+</body>
+</html>
